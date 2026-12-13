@@ -10,6 +10,7 @@ import { useStandingsMode } from './hooks/useStandingsMode';
 import { OpenPlayerContext } from './hooks/useOpenPlayer';
 import { pickDetail, playerDetail } from './engine/playerDetail';
 import type { PendingTrade } from './components/TradeBuilder';
+import type { Player } from './types';
 import { TeamAnalysis } from './components/TeamAnalysis';
 import { ClaimTeam } from './components/ClaimTeam';
 import { ThemeToggle } from './components/ThemeToggle';
@@ -304,6 +305,7 @@ function App() {
     scarcity,
     summaries,
     picks,
+    draftOrders,
     picksUnavailable,
     picksSettled,
     oddsContext,
@@ -459,6 +461,16 @@ function App() {
     leagueId,
     shown === 'ideas' && myRosterId !== null && !league?.settings.tradesDisabled,
   );
+  /*
+    The same walk again, for trade hindsight on the League tab (#158): one query
+    key, so it is paid for once whichever tab asks first. Past seasons come from
+    the cache, so a return visit costs the current season's weeks. Not walked
+    for a league that has switched trading off.
+  */
+  const tradeWalk = useManagerWalk(
+    leagueId,
+    shown === 'league' && !league?.settings.tradesDisabled,
+  );
 
   /*
     The same walk the manager model makes, read for a different answer — one
@@ -610,6 +622,17 @@ function App() {
   }, []);
   const openPlayer = useCallback((id: string) => setOpenPlayerId(id), []);
   const closePlayer = useCallback(() => setOpenPlayerId(null), []);
+  // Everyone a panel can open on: the rosters and the wire (`playerDetail`).
+  const openable = useMemo(() => {
+    const map = new Map<string, Player>(players ?? []);
+    for (const agent of freeAgents?.all ?? []) map.set(agent.player.id, agent.player);
+    return map;
+  }, [players, freeAgents]);
+  const playerOf = useCallback((id: string) => openable.get(id), [openable]);
+  const rosterNames = useMemo(
+    () => new Map((league?.rosters ?? []).map((r) => [r.rosterId, r.teamName])),
+    [league?.rosters],
+  );
   // A pick id ("2027-1-3") and a player id never collide, so one id in state
   // serves both; the pick list is asked first because it is the shorter.
   const openPick = useMemo(
@@ -994,6 +1017,21 @@ function App() {
                   onModeChange={setStandingsMode}
                   myKey={league.rosters.find((r) => r.rosterId === myRosterId)?.ownerId ?? null}
                   weekly={weekly ? { input: weekly, leagueName: league.name, leagueId: league.id } : null}
+                  hindsight={
+                    league.settings.tradesDisabled
+                      ? null
+                      : {
+                          transactions: tradeWalk.transactions,
+                          loading: tradeWalk.loading,
+                          failed: tradeWalk.failed,
+                          orders: draftOrders ?? [],
+                          numQbs: league.settings.numQbs === 2 ? 2 : 1,
+                          season: league.season,
+                          myRosterId,
+                          rosterNames,
+                          playerOf,
+                        }
+                  }
                 />
               )}
               </Suspense>

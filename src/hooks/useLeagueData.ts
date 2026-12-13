@@ -928,6 +928,8 @@ export function useLeagueSummaries(
     activityCurrent: activity?.current ?? false,
     summaries,
     picks,
+    /** Draft orders Sleeper publishes, for placing a traded pick (#158). */
+    draftOrders: leagueData?.draftOrders,
     picksUnavailable: pickValuesQuery.isError,
     /**
      * Whether `picks` above is the finished list, either way.
