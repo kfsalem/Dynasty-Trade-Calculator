@@ -190,7 +190,13 @@ About 5 KB a point, so around 110 KB a season each, outside the budget, and
 fetched only when it is read: by the chart in a player panel, and by the Market
 movers card on My team, which loads after the rest of the tab. Both read the
 move over the same window, a week, four weeks or since the history began
-(`values/valueTrend`).
+(`values/valueTrend`). The League tab's Trade hindsight card reads it too: each
+trade since the history began, priced at the point in force on the day and at
+the newest one, with next year's picks priced early, middle or late from the
+original team's record at each end (`engine/tradeHindsight`). FantasyCalc lists
+no picks for a draft already held (none for 2026 in any point since
+2026-09-29), so after a draft its traded picks drop out of the totals until
+they are followed into the players taken.
 
 Only the weekly refresh appends, because it is the only run that commits what
 it writes: it sets `VALUE_HISTORY=append`, and a deploy's ingest leaves the

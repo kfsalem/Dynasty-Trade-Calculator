@@ -8,9 +8,27 @@ import {
   type WeekRecord,
 } from '../engine/leagueHistory';
 import { weeklyPost, type WeeklyPostInput } from '../engine/weeklyPost';
-import type { LeagueHistory as History } from '../platforms/types';
+import type { LeagueHistory as History, TransactionHistory } from '../platforms/types';
 import { EmptyState } from './EmptyState';
+import { TradeHindsight } from './TradeHindsight';
 import { WeeklyPostCard } from './WeeklyPostCard';
+import type { KnownDraftOrder } from '../engine/picks';
+import type { Player } from '../types';
+import type { HistoryQbs } from '../values/valueHistory';
+
+/** What trade hindsight (#158) needs beyond the history walk this tab already has. */
+export interface HindsightSources {
+  transactions: TransactionHistory | undefined;
+  loading: boolean;
+  failed: boolean;
+  orders: KnownDraftOrder[];
+  numQbs: HistoryQbs;
+  /** The league's season, which `current` is absent for out of season. */
+  season: string;
+  myRosterId: number | null;
+  rosterNames: Map<number, string>;
+  playerOf: (id: string) => Player | undefined;
+}
 
 interface Props {
   /**
@@ -37,6 +55,8 @@ interface Props {
    * than in the first load; absent outside the regular season.
    */
   weekly?: { input: WeeklyPostInput; leagueName: string; leagueId: string } | null;
+  /** Every trade since prices began to be kept (#158); absent when trading is off. */
+  hindsight?: HindsightSources | null;
 }
 
 const points = (n: number) => n.toFixed(2);
@@ -73,6 +93,7 @@ export function LeagueHistory({
   onModeChange,
   myKey,
   weekly,
+  hindsight,
 }: Props) {
   const [rival, setRival] = useState<ManagerKey | null>(null);
   // Keyed on primitives: the app rebuilds `current` on every render.
@@ -149,6 +170,28 @@ export function LeagueHistory({
 
       {weekly && post && (
         <WeeklyPostCard post={post} leagueName={weekly.leagueName} leagueId={weekly.leagueId} />
+      )}
+
+      {hindsight && history && (
+        <TradeHindsight
+          transactions={hindsight.transactions}
+          loading={hindsight.loading}
+          failed={hindsight.failed}
+          seasons={history.seasons}
+          orders={hindsight.orders}
+          // Out of season the whole regular season counts, however the week reads.
+          now={
+            season !== undefined && lastCompleteWeek !== undefined
+              ? { season, week: lastCompleteWeek + 1 }
+              : { season: hindsight.season, week: Number.MAX_SAFE_INTEGER }
+          }
+          numQbs={hindsight.numQbs}
+          currentSeason={hindsight.season}
+          myRosterId={hindsight.myRosterId}
+          rosterNames={hindsight.rosterNames}
+          playerOf={hindsight.playerOf}
+          names={history.players}
+        />
       )}
 
       <Section
