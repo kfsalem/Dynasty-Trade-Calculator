@@ -6,17 +6,24 @@ import { roleShift, type ActivityAdjustment } from './activityFactor';
 import { MATERIAL_DELTA } from './activity';
 
 /**
- * Where the activity data is supposed to earn its keep.
+ * Players whose role has moved past where their price ranks.
  *
- * The market reprices a role change slowly — a back who took over a backfield
- * in October is still carrying his September price in November — so the gap
- * between what a player is worth and what his current role says he is worth is
- * a tradeable edge. Two lists fall out of it: players whose role has outgrown
- * their price, and players whose price has outlived their role.
+ * Two lists: players whose role has outgrown their price (`buyLow`), and
+ * players whose price has outlived their role (`sellHigh`). The names are
+ * historical. They were built on the premise that the market reprices a role
+ * change slowly, so the gap would be a tradeable edge.
+ *
+ * **Graded in 2026, that premise did not hold** (#164, `npm run grade:trends`).
+ * Replayed at each Tuesday's prices, the market had mostly moved before a
+ * player was listed: the typical riser had gained 13% on players at the same
+ * position and price over the four weeks before. Over the four weeks after,
+ * neither list beat those players more often than a coin flip. So the lists
+ * describe role changes, largely already priced, and the panel says so rather
+ * than promising the price will follow.
  *
  * A row needs **two** things to be true, and the second one is easy to forget:
  *
- * 1. His role moved (`roleShift`) — the market is slow to reprice a change.
+ * 1. His role moved (`roleShift`).
  * 2. The role he moved to is not already in his price (`rolePricing`).
  *
  * Ranking on (1) alone is what put Jahmyr Gibbs at the top of a buy-low list.
@@ -297,6 +304,17 @@ export function roleTrends({
       if (!seen) continue;
       const headroom = gap > 0 ? seen.headroom : -seen.headroom;
       if (headroom < MIN_HEADROOM) continue;
+
+      // Quarterbacks never go on the rising list. Every starter plays nearly
+      // every snap, so a quarterback's share rising is a return from injury, a
+      // benching reversed or a backup's spot start, not a role outgrowing a
+      // price. In 2026's replayed calls (`npm run grade:trends`, run with this
+      // line removed) the rising quarterbacks were Darnold, Murray, Stafford,
+      // Huntley and Jalon Daniels: over the next four weeks they fell about 30%
+      // on average against quarterbacks at the same price, and one call in
+      // twelve beat them. Falling quarterbacks stay: one has four weeks after
+      // him, too few to say anything either way.
+      if (gap > 0 && entry.player.position === 'QB') continue;
 
       const trend: RoleTrend = {
         player: entry.player,

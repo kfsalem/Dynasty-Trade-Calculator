@@ -354,11 +354,22 @@ one number destroys ordering, and ordering feeds back into the model through
 ([#47](https://github.com/kfsalem/Dynasty-Trade-Calculator/issues/47)) — the same
 signal run against unrostered players instead of rostered ones.
 
+**Graded 2026-12-13, and the premise below did not hold**
+([#164](https://github.com/kfsalem/Dynasty-Trade-Calculator/issues/164),
+`npm run grade:trends`). Replayed at each Tuesday's prices, the market had
+mostly moved before a player was listed, and over the next four weeks neither
+list beat players at the same position and price more often than a coin flip.
+The lists are now *Role rising* and *Role falling*, worded as a record of role
+changes rather than a forecast, and rising quarterbacks are left out. Whether
+the in-season activity factor double-counts the same move is
+[#209](https://github.com/kfsalem/Dynasty-Trade-Calculator/issues/209). The
+write-up is in `docs/DESIGN.md`, "Role trends graded against the market".
+
 **Labels:** `enhancement`
 
 Where activity data actually earns its keep. The market reprices a role change
 slowly, so the gap between *market value* and *activity-adjusted value* is a
-tradeable edge.
+tradeable edge. *(The original premise, as raised. See the grade above.)*
 
 Surface two lists:
 
