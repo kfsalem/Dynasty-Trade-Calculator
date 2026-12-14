@@ -21,8 +21,9 @@ const RECORD: TrendRecord = {
   days: 5,
   from: '2026-10-13',
   through: '2026-11-10',
-  rising: { calls: 169, players: 82, before: 0.13, after: -0.019, cameTrue: 0.462 },
-  falling: { calls: 109, players: 63, before: -0.087, after: -0.011, cameTrue: 0.523 },
+  players: 138,
+  rising: { calls: 169, before: 0.13, after: -0.019, cameTrue: 0.462 },
+  falling: { calls: 109, before: -0.087, after: -0.011, cameTrue: 0.523 },
 };
 
 describe('RoleTrendPanel (#164)', () => {
@@ -46,13 +47,16 @@ describe('RoleTrendPanel (#164)', () => {
   it('states the record: how far the market had moved before, and how often it moved on after', () => {
     render(<TrendRecordNote record={RECORD} />);
 
-    expect(screen.getByText(/on 5 Tuesdays/)).toHaveTextContent('Oct 13');
     const rising = screen.getByText('Role rising:').parentElement!;
     expect(rising).toHaveTextContent('already gained 13%');
     expect(rising).toHaveTextContent('46% gained on them again');
     const falling = screen.getByText('Role falling:').parentElement!;
     expect(falling).toHaveTextContent('already lost 9%');
     expect(falling).toHaveTextContent('52% lost ground again');
-    expect(screen.getByText(/278 listings of 145 players/)).toBeInTheDocument();
+    // Players once each, though seven were on both lists; and the four weeks
+    // after cover only the Tuesdays that have them.
+    expect(screen.getByText(/278 listings of 138 players/)).toHaveTextContent(
+      'on 5 Tuesdays from Oct 13 to Nov 10',
+    );
   });
 });

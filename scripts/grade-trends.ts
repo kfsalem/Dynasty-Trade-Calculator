@@ -33,6 +33,11 @@
  * **Both directions in time.** The move over the weeks *into* a call says
  * whether the market had already acted by the time the call was made.
  *
+ * **Rising quarterbacks report as none**, because `roleTrends` has left them off
+ * the rising list since this grade (#164). The figures that put them there, in
+ * `docs/DESIGN.md`, came from a run with that one line removed, which is how to
+ * check them again.
+ *
  * Not in CI: it reads past commits, which a shallow checkout does not have,
  * and Sleeper's player list, for ages. Set `SLEEPER_PLAYERS` to a saved copy
  * of `https://api.sleeper.app/v1/players/nfl` to skip the 14 MB download.
@@ -441,7 +446,6 @@ function record(observations: Observation[]) {
     const a = tally(inAfter, after, sign)!;
     return {
       calls: a.calls,
-      players: a.players,
       before: Number((Math.exp(b.median) - 1).toFixed(3)),
       after: Number((Math.exp(a.median) - 1).toFixed(3)),
       cameTrue: Number(a.agreed.toFixed(3)),
@@ -449,7 +453,8 @@ function record(observations: Observation[]) {
   };
   const graded = observations.filter((o) => o.call !== 0 && after.has(o));
   const { days, from, through } = span(graded);
-  return { days, from, through, rising: side(1), falling: side(-1) };
+  const players = new Set(graded.map((o) => o.id)).size;
+  return { days, from, through, players, rising: side(1), falling: side(-1) };
 }
 
 const sleeper = await sleeperPlayers();

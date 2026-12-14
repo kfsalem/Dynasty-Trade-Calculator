@@ -1784,19 +1784,23 @@ The "before" column covers listings from 2026-10-27 to 12-08, and the "after"
 column those from 10-13 to 11-10. Two weeks each way tells the same story, and
 superflex matches 1QB to within a point, since the price gate ranks within a
 position. Twelve listed players were unlisted four weeks on and aren't graded.
+The rising rows leave quarterbacks out, as the lists now do (below). With them
+in, 181 rising listings were graded four weeks on and 44% gained again.
 
 **The market is not slow, at least not over four weeks.** By the time four
 games of a new role show in the data, FantasyCalc has priced most of it, and
 the size of the role move says nothing about the next price move. The worst
-case was quarterbacks listed as rising. Darnold, Murray, Stafford and Huntley
-had more snaps because they were back from injury or making a spot start. Over
-the next four weeks they fell about 30% on average against quarterbacks at the
-same price, and one call in twelve came true.
+case was quarterbacks listed as rising: Darnold, Murray, Stafford, Huntley and
+Jalon Daniels, twelve listings graded four weeks on. At quarterback a rising
+snap share is mostly a return from injury or a spot start. Over the next four
+weeks they fell about 30% on average against quarterbacks at the same price,
+and one call in twelve came true. Rerunning the grade shows them as none now;
+remove the quarterback line in `roleTrends` to see them again.
 
 What changed:
 
 - **Rising quarterbacks are no longer listed** (`roleTrends`). Falling ones
-  stay: six graded calls are too few to read.
+  stay: one has four weeks after him, too few to read.
 - **The lists describe role changes and no longer promise a price move.** The
   panel calls them *Role rising* and *Role falling*, and a closed "How these
   have done" section states the record above (`engine/roleTrendRecord`). The

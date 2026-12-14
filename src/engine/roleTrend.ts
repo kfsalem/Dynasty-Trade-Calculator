@@ -308,11 +308,12 @@ export function roleTrends({
       // Quarterbacks never go on the rising list. Every starter plays nearly
       // every snap, so a quarterback's share rising is a return from injury, a
       // benching reversed or a backup's spot start, not a role outgrowing a
-      // price. In 2026's replayed calls (`npm run grade:trends`) the rising
-      // quarterbacks were Darnold, Murray, Stafford and Huntley: over the next
-      // four weeks they fell about 30% on average against quarterbacks at the
-      // same price, and one call in twelve beat them. Falling quarterbacks
-      // stay, as six calls are too few to say anything either way.
+      // price. In 2026's replayed calls (`npm run grade:trends`, run with this
+      // line removed) the rising quarterbacks were Darnold, Murray, Stafford,
+      // Huntley and Jalon Daniels: over the next four weeks they fell about 30%
+      // on average against quarterbacks at the same price, and one call in
+      // twelve beat them. Falling quarterbacks stay: one has four weeks after
+      // him, too few to say anything either way.
       if (gap > 0 && entry.player.position === 'QB') continue;
 
       const trend: RoleTrend = {

@@ -167,9 +167,8 @@ export function TrendRecordNote({ record = TREND_RECORD }: { record?: TrendRecor
         afterwards.
       </p>
       <p className="mt-1 text-xs text-muted">
-        Replayed for every player FantasyCalc prices on {record.days} Tuesdays, from{' '}
-        {shortDate(record.from)} to {shortDate(record.through)}, against players at the same
-        position and a similar price.
+        Each Tuesday&apos;s lists replayed for every player FantasyCalc prices, against players
+        at the same position and a similar price.
       </p>
       <ul className="mt-2 space-y-1 text-xs text-muted">
         <li>
@@ -187,8 +186,10 @@ export function TrendRecordNote({ record = TREND_RECORD }: { record?: TrendRecor
         About a coin flip either way, so read these as role changes the market has largely
         priced, not as trades it hasn&apos;t caught up with. Quarterbacks aren&apos;t listed as
         rising: for them more snaps means a return from injury or a spot start, and those calls
-        did worst of all. {rising.calls + falling.calls} listings of{' '}
-        {rising.players + falling.players} players, one season so far.
+        did worst of all. The four weeks after are known so far for{' '}
+        {rising.calls + falling.calls} listings of {record.players} players, made on{' '}
+        {record.days} Tuesdays from {shortDate(record.from)} to {shortDate(record.through)}: one
+        season.
       </p>
     </details>
   );
