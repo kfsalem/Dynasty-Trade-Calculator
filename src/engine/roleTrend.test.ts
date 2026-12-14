@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Player, PlayerValue } from '../types';
+import type { Player, PlayerValue, Position } from '../types';
 import type { RosterSummary } from './rosterValue';
 import type { SnapShare } from './snapShare';
 import { activityFactor, roleShift } from './activityFactor';
@@ -34,14 +34,16 @@ const snaps = (prior: number, recent: number, recentGames = 4): SnapShare => ({
  */
 const BACKGROUND = 21;
 
-function background(): { values: Map<string, PlayerValue>; snaps: Map<string, SnapShare> } {
+function background(
+  position: Position = 'RB',
+): { values: Map<string, PlayerValue>; snaps: Map<string, SnapShare> } {
   const values = new Map<string, PlayerValue>();
   const snapMap = new Map<string, SnapShare>();
 
   for (let i = 0; i < BACKGROUND; i++) {
     const at = i / (BACKGROUND - 1);
     const id = `bg${i}`;
-    values.set(id, makeValue(id, 200 + at * 8800, 'RB'));
+    values.set(id, makeValue(id, 200 + at * 8800, position));
     // Flat: background players are scenery, and a mover among them would show
     // up in the lists beside the subject under test.
     const share = 0.1 + at * 0.8;
@@ -61,13 +63,14 @@ function background(): { values: Map<string, PlayerValue>; snaps: Map<string, Sn
 function league(
   players: { id: string; value: number; move?: [from: number, to: number, games?: number]; age?: number }[],
   rosterId = 1,
+  position: Position = 'RB',
 ) {
-  const { values, snaps: snapMap } = background();
+  const { values, snaps: snapMap } = background(position);
   const entries: RosterSummary['players'] = [];
 
   for (const p of players) {
-    const player: Player = makePlayer(p.id, 'RB', p.age ?? 29);
-    values.set(p.id, makeValue(p.id, p.value, 'RB'));
+    const player: Player = makePlayer(p.id, position, p.age ?? 29);
+    values.set(p.id, makeValue(p.id, p.value, position));
     entries.push({
       player,
       value: p.value,
@@ -98,6 +101,24 @@ describe('roleTrends', () => {
     expect(trends.sellHigh.map((t) => t.player.id)).toEqual(['down']);
     expect(trends.buyLow[0].gap).toBeGreaterThan(0);
     expect(trends.sellHigh[0].gap).toBeLessThan(0);
+  });
+
+  it('leaves a quarterback off the rising list, but not off the falling one (#164)', () => {
+    // At quarterback a rising snap share is a starter's return or a spot
+    // start, and those were the worst calls the lists made in 2026.
+    const { summaries, values, snaps } = league(
+      [
+        { id: 'up', value: 3000, move: [0.3, 0.7] },
+        { id: 'down', value: 3000, move: [0.7, 0.3] },
+      ],
+      1,
+      'QB',
+    );
+
+    const trends = roleTrends({ summaries, values, snaps, current: true });
+
+    expect(trends.buyLow).toEqual([]);
+    expect(trends.sellHigh.map((t) => t.player.id)).toEqual(['down']);
   });
 
   it('ranks by value points rather than by percentage', () => {

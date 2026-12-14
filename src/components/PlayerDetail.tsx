@@ -380,14 +380,15 @@ export function PlayerDetail({
           )}
 
           {detail.trend && (
-            <Section title={detail.trend.side === 'buy-low' ? 'Buy low' : 'Sell high'}>
+            <Section title={detail.trend.side === 'buy-low' ? 'Role rising' : 'Role falling'}>
               <p>
                 {detail.trend.side === 'buy-low'
-                  ? 'His role has outgrown his price.'
-                  : 'His price has outlived his role.'}{' '}
+                  ? 'He plays above where his price ranks at his position.'
+                  : 'He is priced above where he plays at his position.'}{' '}
                 The role change is worth {detail.trend.trend.gap > 0 ? '+' : '−'}
-                {formatValue(Math.abs(detail.trend.trend.gap))} value points, and his market
-                price does not reflect it yet.
+                {formatValue(Math.abs(detail.trend.trend.gap))} value points. It isn&apos;t a
+                forecast: the market has usually priced a change like this by the time it shows
+                here.
                 {detail.trend.trend.thin && ' Few games sit behind it, so discount it.'}
               </p>
             </Section>

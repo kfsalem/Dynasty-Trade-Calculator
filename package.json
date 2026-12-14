@@ -19,6 +19,7 @@
     "check:slots": "tsx scripts/check-slots.ts",
     "grade:calls": "tsx scripts/grade-calls.ts",
     "grade:odds": "tsx scripts/grade-odds.ts",
+    "grade:trends": "tsx scripts/grade-trends.ts",
     "preview": "vite preview"
   },
   "dependencies": {

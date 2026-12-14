@@ -1,6 +1,8 @@
 import type { League } from '../types';
 import type { RoleTrend, RoleTrends } from '../engine/roleTrend';
+import { TREND_RECORD, type TrendRecord } from '../engine/roleTrendRecord';
 import { POSITION_STYLES, formatValue } from '../lib/format';
+import { shortDate } from '../lib/trendText';
 import { RoleMoveDumbbell } from './charts/RoleMoveDumbbell';
 
 const pct = (share: number): string => `${Math.round(share * 100)}%`;
@@ -143,13 +145,62 @@ function TrendList({
   );
 }
 
+/** "13%", unsigned: the sentence carries the direction. */
+const whole = (share: number): string => `${Math.round(Math.abs(share) * 100)}%`;
+
 /**
- * The two lists the activity data exists to produce.
+ * How the lists have done against the market (#164), at the foot of the panel.
+ *
+ * Closed by default, as the lineup panel's record is: the lists answer first
+ * and this is the reason to read them as a record rather than a forecast. The
+ * figures are `engine/roleTrendRecord`'s, from `npm run grade:trends`.
+ */
+export function TrendRecordNote({ record = TREND_RECORD }: { record?: TrendRecord }) {
+  const { rising, falling } = record;
+  return (
+    <details className="mt-4 border-t border-line pt-3">
+      <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-medium text-accent fine:min-h-8">
+        How these have done
+      </summary>
+      <p className="mt-2 text-sm font-medium text-ink">
+        The market had mostly moved by the time a player was listed, and didn&apos;t move further
+        afterwards.
+      </p>
+      <p className="mt-1 text-xs text-muted">
+        Replayed for every player FantasyCalc prices on {record.days} Tuesdays, from{' '}
+        {shortDate(record.from)} to {shortDate(record.through)}, against players at the same
+        position and a similar price.
+      </p>
+      <ul className="mt-2 space-y-1 text-xs text-muted">
+        <li>
+          <span className="font-semibold text-ink">Role rising:</span> the typical one had already
+          gained {whole(rising.before)} on those players in the four weeks before. In the four
+          weeks after, {whole(rising.cameTrue)} gained on them again.
+        </li>
+        <li>
+          <span className="font-semibold text-ink">Role falling:</span> the typical one had already
+          lost {whole(falling.before)} in the four weeks before. In the four weeks after,{' '}
+          {whole(falling.cameTrue)} lost ground again.
+        </li>
+      </ul>
+      <p className="mt-2 text-xs text-muted">
+        About a coin flip either way, so read these as role changes the market has largely
+        priced, not as trades it hasn&apos;t caught up with. Quarterbacks aren&apos;t listed as
+        rising: for them more snaps means a return from injury or a spot start, and those calls
+        did worst of all. {rising.calls + falling.calls} listings of{' '}
+        {rising.players + falling.players} players, one season so far.
+      </p>
+    </details>
+  );
+}
+
+/**
+ * Players whose role has moved past where their price ranks.
  *
  * Ranked in value points rather than percent, because that is the unit the
- * decision is made in: a 3% move on a 6,000-point starter is a bigger edge than
- * a 20% move on a bench body, and a list sorted by percentage puts the bench
- * body on top.
+ * app's values are in: a 3% move on a 6,000-point starter matters more than a
+ * 20% move on a bench body, and a list sorted by percentage puts the bench
+ * body on top. Not a forecast: see `TrendRecordNote`.
  */
 export function RoleTrendPanel({
   trends,
@@ -169,10 +220,9 @@ export function RoleTrendPanel({
     <section className="card">
       <h3 className="font-display text-xl font-bold tracking-tight">Role trends</h3>
       <p className="mt-1 text-sm text-subtle">
-        The market reprices a role change slowly, so the gap between what a player costs and
-        what his current role is worth is the edge. Two things have to be true: his role
-        moved, and the role he moved to is not already in his price. Ranked by that gap in
-        value points.
+        Players whose role has moved past where their price ranks at their position, by what
+        the move is worth in value points. A record of role changes, not a forecast: the market
+        has usually priced them by the time they show here.
       </p>
 
       {/* The single most important sentence on the panel. A previewed gap is a
@@ -189,22 +239,24 @@ export function RoleTrendPanel({
 
       <div className="mt-4 grid gap-6 sm:grid-cols-2">
         <TrendList
-          title="Buy low"
-          blurb="Role is rising and the price has not followed."
+          title="Role rising"
+          blurb="Plays above where his price ranks."
           trends={trends.buyLow}
           teamName={teamName}
           rising
-          empty="Nobody's role has outgrown their price."
+          empty="Nobody's role has risen past their price."
         />
         <TrendList
-          title="Sell high"
-          blurb="Role is falling and the price still says otherwise."
+          title="Role falling"
+          blurb="Priced above where he plays."
           trends={trends.sellHigh}
           teamName={teamName}
           rising={false}
-          empty="Nobody's price is outrunning their role."
+          empty="Nobody is priced above their role."
         />
       </div>
+
+      <TrendRecordNote />
     </section>
   );
 }

@@ -413,9 +413,8 @@ function lineupIds(
  *   move him is the whole definition of the category.
  * - **Buy-low on the bench** — a player whose role has outgrown his price but
  *   who is still benched here. His owner is sitting him, so he is genuinely
- *   available; that he is *underpriced* is the acquiring side's edge, not a
- *   reason his owner holds him. Restricted to the bench on purpose: a riser
- *   already in the lineup is not something his manager sells.
+ *   available. Restricted to the bench on purpose: a riser already in the
+ *   lineup is not something his manager sells.
  * - **Contenders** additionally spend **picks**, which are the currency of a
  *   team trying to win before its window shuts.
  * - **Rebuilders** additionally sell **aging starters**, whose value is highest
@@ -425,8 +424,10 @@ function lineupIds(
  *
  * The trend categories matter because the surplus test is a *value* test — it
  * asks who would out-rank a weakest starter elsewhere. A player whose role has
- * changed but whose price has not is exactly the player that test misses, and
- * exactly the one worth trading for.
+ * moved past his price is exactly the player that test misses. Neither trend
+ * category is a forecast that the price will move: graded in 2026 it had
+ * usually moved already (#164). They are here because a role change is a
+ * reason a manager would talk, which is what this pool is for.
  */
 export function movableAssets(
   analysis: TeamAnalysis,
@@ -781,9 +782,10 @@ function explain(
   const claimed = new Set<string>();
 
   for (const player of side.incomingPlayers) {
-    // Stated before the lineup and positional reasons, because a role the
-    // market has not caught up with is the whole argument for the trade where
-    // it applies — the rest is why the fit works once you have him.
+    // Stated before the lineup and positional reasons, because a role ahead of
+    // his price is the first thing a manager will ask about. It is stated as
+    // what the app counts, not as a forecast: graded in 2026, the market had
+    // usually priced the change already (#164, `engine/roleTrendRecord`).
     const rising = findTrend(trends, player.id);
     if (rising && rising.gap > 0) {
       // Only claim the gap is money when the model actually banked it. Through
@@ -794,7 +796,7 @@ function explain(
       // which says in as many words that none of it is applied.
       lines.push(
         trends?.applied
-          ? `${player.name} is playing more than his price says: ${trendEvidence(rising)}. That's worth about ${round(rising.gap)} the market hasn't charged for yet.`
+          ? `${player.name} is playing more than his price says: ${trendEvidence(rising)}. The app values him about ${round(rising.gap)} higher for it than his market price does.`
           : `${player.name} finished last season playing more than his price says: ${trendEvidence(rising)}. Not counted in any number here — the market has had all offseason to price it — but it is the shape of a player worth asking about.`,
       );
     }
@@ -844,7 +846,7 @@ function explain(
     if (falling && falling.gap < 0) {
       lines.push(
         trends?.applied
-          ? `${player.name} is selling at a price his current role no longer supports: ${trendEvidence(falling)}. Moving him now is ${round(Math.abs(falling.gap))} of name value ${they === 'You' ? 'you' : 'they'} would otherwise watch the market take back.`
+          ? `${player.name} is priced above what his current role supports: ${trendEvidence(falling)}. The app values him about ${round(Math.abs(falling.gap))} lower for it than his market price does.`
           : `${player.name} finished last season at a price his role no longer supported: ${trendEvidence(falling)}. Not counted in any number here, but it is why he is on the block.`,
       );
       continue;

@@ -6,8 +6,8 @@ import { describeRole } from '../lib/roleText';
  *
  * Deliberately visible rather than buried in a tooltip: the gap is the whole
  * point. A team listing someone third while he takes most of the snaps is the
- * market being slow, and that is a buy-low window rather than a data error to
- * reconcile away.
+ * chart being slow, and the field is the better guide, rather than a data
+ * error to reconcile away.
  *
  * Nothing renders when the two agree, or when they cannot be compared because
  * the chart has already advanced to next season and the snaps are last

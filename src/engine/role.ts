@@ -7,7 +7,8 @@ import type { SnapShare } from './snapShare';
  * Deliberately from snap share rather than from the published depth chart.
  * Charts are written by media relations departments and lag reality by weeks;
  * a "backup" taking 70% of the snaps is the more interesting player, and the
- * gap between the two is a buy-low signal rather than an error to reconcile.
+ * gap between the two is the field running ahead of the chart rather than an
+ * error to reconcile.
  */
 export type Role = 'starter' | 'rotational' | 'backup' | 'inactive';
 

@@ -376,8 +376,9 @@ The hardest and most valuable feature. Approach:
 1a. Add **role trends** (R7) to the candidate pool: players whose price has
     outlived their role, and benched players whose role has outgrown their
     price. The surplus test in step 1 is a *value* test — it asks who would
-    out-rank a weakest starter elsewhere — so a player whose role has changed
-    but whose price has not is exactly the player it misses.
+    out-rank a weakest starter elsewhere — so a player whose role has moved
+    past his price is exactly the player it misses. Not as a forecast that the
+    price will follow: graded in 2026 it had usually moved already (#164).
 2. Find complementary pairs — your surplus ↔ their need, and their surplus ↔ your need
 3. Generate candidate packages (players and picks) within a value tolerance (~±5–8%)
 4. Score by: value balance × **your** VORS gain × **their** VORS gain × contention-window fit — where the window is the quadrant *corrected by live playoff odds*, so a contender whose season is gone is no longer scored as though winning this year were worth 0.9 to it (§4.3)
@@ -1755,6 +1756,62 @@ odds, with the strength and standings behind them, to
 `public/data/odds-record.json` (see `docs/DATA.md`). This season gives one
 league's weeks 9 to 14. The early weeks the question turns on will first be
 kept in 2027.
+
+**Role trends graded against the market, and the forecast withdrawn.** *(2026-12-13, #164)*
+
+The buy-low and sell-high lists rested on one claim: the market reprices a
+role change slowly, so a player whose role has outgrown his price should see
+the price catch up. #158's value history made that checkable.
+
+`npm run grade:trends` replays the lists rather than recalling them. The app
+never saved them, but their inputs were committed every Tuesday: `snaps.json`
+and `opportunity.json` by the weekly refresh, and FantasyCalc's price that day
+in the value history. Each Tuesday's lists are rebuilt from that Tuesday's
+files with today's `roleTrends`, for every player FantasyCalc prices and with
+no cap. A listed player's price move is measured against the median of the
+players not listed, at the same position and in the same fifth of its prices
+that day. Intervals resample players, since a player is listed week after week.
+
+| 1QB, against like players | 4 weeks before the listing | 4 weeks after |
+|---|---|---|
+| Role rising (201 / 169 listings) | median **+13%**, 69% had gained | median −2%, **46%** gained again |
+| Role rising, top 8 a day | median +15%, 90% had gained | 55% gained again |
+| Role falling (148 / 109 listings) | median **−9%**, 70% had fallen | median −1%, **52%** fell again |
+| Role falling, top 8 a day | median −12%, 77% had fallen | 38% fell again |
+| Size of role move against price move, every player | Spearman **0.37** | Spearman **−0.03** |
+
+The "before" column covers listings from 2026-10-27 to 12-08, and the "after"
+column those from 10-13 to 11-10. Two weeks each way tells the same story, and
+superflex matches 1QB to within a point, since the price gate ranks within a
+position. Twelve listed players were unlisted four weeks on and aren't graded.
+
+**The market is not slow, at least not over four weeks.** By the time four
+games of a new role show in the data, FantasyCalc has priced most of it, and
+the size of the role move says nothing about the next price move. The worst
+case was quarterbacks listed as rising. Darnold, Murray, Stafford and Huntley
+had more snaps because they were back from injury or making a spot start. Over
+the next four weeks they fell about 30% on average against quarterbacks at the
+same price, and one call in twelve came true.
+
+What changed:
+
+- **Rising quarterbacks are no longer listed** (`roleTrends`). Falling ones
+  stay: six graded calls are too few to read.
+- **The lists describe role changes and no longer promise a price move.** The
+  panel calls them *Role rising* and *Role falling*, and a closed "How these
+  have done" section states the record above (`engine/roleTrendRecord`). The
+  player panel and the trade suggestions say what the app counts for the role
+  change, not what the market has yet to charge.
+- **What stays.** Which players the suggestion engine treats as movable
+  (§4.6, 1a) is unchanged: a role change is still a reason a manager would
+  talk.
+
+**Left open: the activity factor itself.** In season, every value is
+multiplied by the same role move, up to 25% either way (#6). If the market has
+already priced it, that counts the change twice, and grades, trade balance and
+suggestions all read the adjusted value. Whether the factor makes values better
+or worse, at the next price or at points scored, is
+[#209](https://github.com/kfsalem/Dynasty-Trade-Calculator/issues/209).
 
 ---
 
