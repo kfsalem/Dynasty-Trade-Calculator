@@ -1,41 +1,41 @@
 {
-  "generatedAt": "2026-12-08T22:10:46.874Z",
+  "generatedAt": "2026-12-16T04:54:54.940Z",
   "datasets": {
     "snaps": {
       "file": "snaps.json",
-      "generatedAt": "2026-12-08T22:10:46.874Z",
+      "generatedAt": "2026-12-16T04:54:54.940Z",
       "season": 2026,
-      "throughWeek": 13,
-      "rows": 617,
+      "throughWeek": 14,
+      "rows": 628,
       "fresh": true
     },
     "opportunity": {
       "file": "opportunity.json",
-      "generatedAt": "2026-12-08T22:10:46.874Z",
+      "generatedAt": "2026-12-16T04:54:54.940Z",
       "season": 2026,
-      "throughWeek": 13,
-      "rows": 598,
+      "throughWeek": 14,
+      "rows": 606,
       "fresh": true
     },
     "scoring": {
       "file": "scoring.json",
-      "generatedAt": "2026-12-08T22:10:46.874Z",
+      "generatedAt": "2026-12-16T04:54:54.940Z",
       "season": 2026,
-      "throughWeek": 13,
-      "rows": 597,
+      "throughWeek": 14,
+      "rows": 605,
       "fresh": true
     },
     "depth": {
       "file": "depth.json",
-      "generatedAt": "2026-12-08T22:10:46.874Z",
+      "generatedAt": "2026-12-16T04:54:54.940Z",
       "season": 2026,
       "throughWeek": null,
-      "rows": 599,
+      "rows": 600,
       "fresh": true
     },
     "byes": {
       "file": "byes.json",
-      "generatedAt": "2026-12-08T22:10:46.874Z",
+      "generatedAt": "2026-12-16T04:54:54.940Z",
       "season": 2026,
       "throughWeek": 18,
       "rows": 32,
@@ -43,10 +43,10 @@
     },
     "projected": {
       "file": "projected.json",
-      "generatedAt": "2026-12-08T22:10:46.874Z",
+      "generatedAt": "2026-12-16T04:54:54.940Z",
       "season": 2026,
-      "throughWeek": 13,
-      "rows": 557,
+      "throughWeek": 14,
+      "rows": 565,
       "fresh": true
     }
   }
