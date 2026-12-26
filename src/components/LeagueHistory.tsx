@@ -7,9 +7,11 @@ import {
   type TableRow,
   type WeekRecord,
 } from '../engine/leagueHistory';
+import { recapSeason } from '../engine/seasonRecap';
 import { weeklyPost, type WeeklyPostInput } from '../engine/weeklyPost';
 import type { LeagueHistory as History, TransactionHistory } from '../platforms/types';
 import { EmptyState } from './EmptyState';
+import { SeasonRecapCard } from './SeasonRecapCard';
 import { TradeHindsight } from './TradeHindsight';
 import { WeeklyPostCard } from './WeeklyPostCard';
 import type { KnownDraftOrder } from '../engine/picks';
@@ -54,7 +56,10 @@ interface Props {
    * (#169). Written up here so the engine ships in this tab's chunk rather
    * than in the first load; absent outside the regular season.
    */
-  weekly?: { input: WeeklyPostInput; leagueName: string; leagueId: string } | null;
+  weekly?: WeeklyPostInput | null;
+  /** The league as it is now: what a post is signed with, and what its link opens. */
+  leagueName: string;
+  leagueId: string;
   /** Every trade since prices began to be kept (#158); absent when trading is off. */
   hindsight?: HindsightSources | null;
 }
@@ -93,6 +98,8 @@ export function LeagueHistory({
   onModeChange,
   myKey,
   weekly,
+  leagueName,
+  leagueId,
   hindsight,
 }: Props) {
   const [rival, setRival] = useState<ManagerKey | null>(null);
@@ -112,10 +119,8 @@ export function LeagueHistory({
         : undefined,
     [history, mode, season, lastCompleteWeek],
   );
-  // Keyed on the input, which the hook memoises; `weekly` itself is rebuilt
-  // on every render of the app, and the post walks the history twice.
-  const postInput = weekly?.input;
-  const post = useMemo(() => (postInput ? weeklyPost(postInput) : null), [postInput]);
+  const post = useMemo(() => (weekly ? weeklyPost(weekly) : null), [weekly]);
+  const recapped = useMemo(() => (history ? recapSeason(history) : null), [history]);
 
   if (failed && !stats) {
     return (
@@ -168,9 +173,19 @@ export function LeagueHistory({
         </p>
       </div>
 
-      {weekly && post && (
-        <WeeklyPostCard post={post} leagueName={weekly.leagueName} leagueId={weekly.leagueId} />
+      {history && recapped && (
+        <SeasonRecapCard
+          history={history}
+          season={recapped}
+          mode={mode}
+          hindsight={hindsight}
+          leagueName={leagueName}
+          leagueId={leagueId}
+          myKey={myKey}
+        />
       )}
+
+      {post && <WeeklyPostCard post={post} leagueName={leagueName} leagueId={leagueId} />}
 
       {hindsight && history && (
         <TradeHindsight

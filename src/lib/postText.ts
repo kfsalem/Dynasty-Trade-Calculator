@@ -1,8 +1,10 @@
 import type { BrokenRecord, PostMove, WeeklyPost } from '../engine/weeklyPost';
 
 /**
- * The weekly post (#169) as words: one set of lines read by the copied text,
- * the image and the preview, so the three cannot say different things.
+ * A post for the league chat as words: one set of lines read by the copied
+ * text, the image and the preview, so the three cannot say different things.
+ * The weekly post (#169) is written here, the season recap (#227) in
+ * `recapText`.
  */
 
 export interface PostRankingLine {
@@ -18,17 +20,19 @@ export interface PostItem {
   text: string;
 }
 
-export interface PostLines {
+export interface ChatLines {
   title: string;
   subtitle: string;
-  rankingsNote: string;
-  rankings: PostRankingLine[];
+  /** The one-sentence answer, where a post has one. */
+  headline?: string;
+  rankings?: { note: string; rows: PostRankingLine[] };
   items: PostItem[];
 }
 
-const points = (n: number) => n.toFixed(2);
+export const points = (n: number) =>
+  n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-const recordOf = (line: { wins: number; losses: number; ties: number }) =>
+export const recordOf = (line: { wins: number; losses: number; ties: number }) =>
   `${line.wins}–${line.losses}${line.ties > 0 ? `–${line.ties}` : ''}`;
 
 /** What a record is measured in: the winning margin for the two that are about one. */
@@ -55,7 +59,7 @@ export function recordText(record: BrokenRecord): string {
   return `${what}. The old record was ${old}, ${was.name} in ${was.season} week ${was.week}.`;
 }
 
-const list = (items: string[]) =>
+export const list = (items: string[]) =>
   items.length <= 1
     ? (items[0] ?? '')
     : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
@@ -74,7 +78,7 @@ export function moveText(move: PostMove): PostItem {
   return { label: 'Trade', text: `${sides}.${more}` };
 }
 
-export function postLines(post: WeeklyPost, leagueName: string): PostLines {
+export function postLines(post: WeeklyPost, leagueName: string): ChatLines {
   const items: PostItem[] = [];
   if (post.highScore) {
     items.push({ label: 'High score', text: `${post.highScore.name}, ${points(post.highScore.points)}.` });
@@ -92,25 +96,33 @@ export function postLines(post: WeeklyPost, leagueName: string): PostLines {
   return {
     title: leagueName,
     subtitle: `Week ${post.week} · ${post.season}`,
-    rankingsNote: 'Power rankings: starting lineups as valued today, leader = 100',
-    rankings: post.rankings.map((row) => ({
-      rank: row.rank,
-      name: row.name,
-      record: recordOf(row),
-      index: Math.round(row.index * 100),
-    })),
+    rankings: {
+      note: 'Power rankings: starting lineups as valued today, leader = 100',
+      rows: post.rankings.map((row) => ({
+        rank: row.rank,
+        name: row.name,
+        record: recordOf(row),
+        index: Math.round(row.index * 100),
+      })),
+    },
     items,
   };
 }
 
 /** Plain text for a group chat: no markdown, which half the chat apps would show as symbols. */
-export function postText(lines: PostLines, url: string): string {
+export function postText(lines: ChatLines, url: string): string {
+  const { headline, rankings } = lines;
   return [
     `${lines.title} · ${lines.subtitle}`,
     '',
-    lines.rankingsNote,
-    ...lines.rankings.map((row) => `${row.rank}. ${row.name} ${row.record} · ${row.index}`),
-    '',
+    ...(headline ? [headline, ''] : []),
+    ...(rankings
+      ? [
+          rankings.note,
+          ...rankings.rows.map((row) => `${row.rank}. ${row.name} ${row.record} · ${row.index}`),
+          '',
+        ]
+      : []),
     ...lines.items.map((item) => `${item.label}: ${item.text}`),
     '',
     `Equalace: ${url}`,
