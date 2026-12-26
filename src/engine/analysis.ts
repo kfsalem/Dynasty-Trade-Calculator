@@ -801,6 +801,9 @@ export function analyzeTeam(
 
   // Not `contention.advice`: the verdict above the list already says it (#212).
   const focus: string[] = [];
+  // Past the deadline nothing can be sold, so what is worth selling is a plan
+  // for the offseason. Same bound as `adviceFor`, which the verdict obeys.
+  const canTrade = tradeWindow(settings, season).open;
 
   if (slotWeaknesses.length > 0) {
     const worst = slotWeaknesses[0];
@@ -826,7 +829,7 @@ export function analyzeTeam(
   if (surpluses.length > 0) {
     const best = surpluses[0];
     focus.push(
-      `${best.player.name} is your most tradeable surplus — benched here, but would start for ${best.wouldStartOn} other ${best.wouldStartOn === 1 ? 'team' : 'teams'}.`,
+      `${best.player.name} is your ${canTrade ? 'most tradeable surplus' : 'best trade chip for the offseason'} — benched here, but would start for ${best.wouldStartOn} other ${best.wouldStartOn === 1 ? 'team' : 'teams'}.`,
     );
   }
 
@@ -844,7 +847,11 @@ export function analyzeTeam(
     focus.push(
       `${agingStarters.length} of your starters ${agingStarters.length === 1 ? 'is' : 'are'} past the age cliff: ${agingStarters
         .map((e) => `${e.player.name} (${e.player.position}, ${e.player.age})`)
-        .join(', ')}. Sell before the market notices.`,
+        .join(', ')}. ${
+        canTrade
+          ? 'Sell before the market notices.'
+          : 'Trades are closed for this season, so look at selling when they reopen.'
+      }`,
     );
   }
 

@@ -790,4 +790,33 @@ describe('contentionProfile — the deadline bounding the advice', () => {
     expect(withNone.advice).not.toContain('deadline');
     expect(far.advice).toEqual(withNone.advice);
   });
+
+  it('holds the focus list to the same deadline as the verdict', () => {
+    // An aging starting pair, with a young back behind them who starts elsewhere.
+    const players = new Map<string, Player>();
+    const values = new Map<string, PlayerValue>();
+    const add = (id: string, position: Position, value: number, age: number) => {
+      players.set(id, makePlayer(id, position, age));
+      values.set(id, makeValue(id, value, position));
+      return id;
+    };
+    const mine = [add('q1', 'QB', 3000, 25), add('r1', 'RB', 3000, 30), add('w1', 'WR', 3000, 30)];
+    mine.push(add('spare', 'RB', 2000, 23));
+    const theirs = [add('q2', 'QB', 900, 25), add('r2', 'RB', 900, 25), add('w2', 'WR', 900, 25)];
+    const closing = makeSettings(SLOTS, { tradeDeadline: 11 });
+    const summaries = [makeRoster(1, mine), makeRoster(2, theirs)].map((r) =>
+      summarizeRoster(r, players, values, closing),
+    );
+    const focusAfter = (weeksPlayed: number) =>
+      analyzeTeam(1, summaries, closing, at({ 1: 0.9 }, weeksPlayed))!.focus.join(' ');
+
+    // Week 11 itself is still open; week 12 is not.
+    expect(focusAfter(10)).toContain('Player spare is your most tradeable surplus');
+    expect(focusAfter(10)).toContain('Sell before the market notices');
+
+    expect(focusAfter(11)).toContain('Player spare is your best trade chip for the offseason');
+    expect(focusAfter(11)).toContain('past the age cliff');
+    expect(focusAfter(11)).toContain('look at selling when they reopen');
+    expect(focusAfter(11)).not.toMatch(/Sell before|most tradeable/);
+  });
 });

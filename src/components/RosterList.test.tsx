@@ -72,6 +72,16 @@ describe('RosterList', () => {
     expect(mix).toHaveTextContent('WR100%');
   });
 
+  it('gives a phone the one value each list adds up, not two that run off the card', async () => {
+    renderList();
+    await userEvent.click(screen.getByRole('button', { name: /Team 1/ }));
+    const row = screen.getByTitle(/what he is worth to hold/);
+    const onPhone = [...row.children].filter((c) => !c.classList.contains('hidden'));
+    // The lineup totals win-now, which is the second of the pair.
+    expect(onPhone).toEqual([row.lastElementChild]);
+    expect(row.closest('ul')!.parentElement).toHaveClass('min-w-0');
+  });
+
   it('leaves the snap and usage columns off until asked for', async () => {
     const user = userEvent.setup();
     renderList();
