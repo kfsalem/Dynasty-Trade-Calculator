@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod/mini';
 import { isPosition } from '../types';
 import type { LeagueSettings, PlayerValue } from '../types';
 
@@ -20,20 +20,20 @@ const entrySchema = z.object({
   player: z.object({
     id: z.number(),
     name: z.string(),
-    position: z.string().nullish(),
-    sleeperId: z.string().nullish(),
-    mflId: z.string().nullish(),
-    espnId: z.string().nullish(),
-    fleaflickerId: z.string().nullish(),
-    ffpcId: z.string().nullish(),
-    maybeAge: z.number().nullish(),
+    position: z.nullish(z.string()),
+    sleeperId: z.nullish(z.string()),
+    mflId: z.nullish(z.string()),
+    espnId: z.nullish(z.string()),
+    fleaflickerId: z.nullish(z.string()),
+    ffpcId: z.nullish(z.string()),
+    maybeAge: z.nullish(z.number()),
   }),
   value: z.number(),
-  redraftValue: z.number().nullish(),
+  redraftValue: z.nullish(z.number()),
   overallRank: z.number(),
-  positionRank: z.number().nullish(),
-  trend30Day: z.number().nullish(),
-  maybeTier: z.number().nullish(),
+  positionRank: z.nullish(z.number()),
+  trend30Day: z.nullish(z.number()),
+  maybeTier: z.nullish(z.number()),
 });
 
 export const responseSchema = z.array(entrySchema);
@@ -216,13 +216,13 @@ export function snapshotFile(variant: ValueVariant): string {
 
 const rowSchema = z.tuple([
   z.string(),
-  z.string().nullable(),
+  z.nullable(z.string()),
   z.number(),
   z.number(),
   z.number(),
   z.number(),
   z.number(),
-  z.number().nullable(),
+  z.nullable(z.number()),
 ]);
 
 /**
@@ -235,9 +235,9 @@ export const snapshotSchema = z.object({
   generatedAt: z.string(),
   source: z.string(),
   columns: z.tuple(
-    VALUE_COLUMNS.map((c) => z.literal(c)) as [z.ZodLiteral<string>, ...z.ZodLiteral<string>[]],
+    VALUE_COLUMNS.map((c) => z.literal(c)) as [z.ZodMiniLiteral<string>, ...z.ZodMiniLiteral<string>[]],
   ),
-  rawMax: z.number().positive(),
+  rawMax: z.number().check(z.positive()),
   rows: z.array(rowSchema),
 });
 

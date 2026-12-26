@@ -1,4 +1,4 @@
-import type { ZodType } from 'zod';
+import type { ZodMiniType } from 'zod/mini';
 
 export class ApiError extends Error {
   // Declared explicitly rather than via constructor parameter properties, which
@@ -24,7 +24,7 @@ export class ApiError extends Error {
  */
 export async function fetchJson<T>(
   url: string,
-  schema: ZodType<T>,
+  schema: ZodMiniType<T>,
   init?: RequestInit,
 ): Promise<T> {
   let res: Response;
@@ -64,8 +64,14 @@ export async function fetchJson<T>(
 
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
+    // Said here because `zod/mini` ships no error messages of its own: without
+    // this every mismatch reads "Invalid input".
+    const problem =
+      issue?.code === 'invalid_type'
+        ? `expected ${issue.expected}`
+        : (issue?.message ?? 'validation failed');
     throw new ApiError(
-      `Unexpected response shape from ${url}: ${issue?.path.join('.') || '(root)'} — ${issue?.message ?? 'validation failed'}`,
+      `Unexpected response shape from ${url}: ${issue?.path.join('.') || '(root)'} — ${problem}`,
       res.status,
       url,
     );

@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod/mini';
 
 /**
  * Zod schemas for the Sleeper API, written against live responses.
@@ -23,11 +23,11 @@ export const sleeperLeagueSchema = z.object({
    * good league id as far as any type is concerned, and following it answers
    * 404. Every walk over this field has to stop on both.
    */
-  previous_league_id: z.string().nullish(),
+  previous_league_id: z.nullish(z.string()),
   name: z.string(),
   season: z.string(),
   status: z.string(),
-  avatar: z.string().nullish(),
+  avatar: z.nullish(z.string()),
   total_rosters: z.number(),
   roster_positions: z.array(z.string()),
   /**
@@ -43,41 +43,41 @@ export const sleeperLeagueSchema = z.object({
    * those leagues and absent from every season of the other. Neither "always
    * there" nor "never there" would have survived contact with the second league.
    */
-  settings: z
-    .object({
-      type: z.number().nullish(), // 0 redraft, 1 keeper, 2 dynasty
-      num_teams: z.number().nullish(),
-      taxi_slots: z.number().nullish(),
-      taxi_years: z.number().nullish(),
-      taxi_allow_vets: z.number().nullish(),
-      reserve_slots: z.number().nullish(),
-      reserve_allow_out: z.number().nullish(),
-      reserve_allow_doubtful: z.number().nullish(),
-      reserve_allow_na: z.number().nullish(),
-      reserve_allow_sus: z.number().nullish(),
-      reserve_allow_dnr: z.number().nullish(),
-      reserve_allow_cov: z.number().nullish(),
-      draft_rounds: z.number().nullish(),
+  settings: z.nullish(
+    z.object({
+      type: z.nullish(z.number()), // 0 redraft, 1 keeper, 2 dynasty
+      num_teams: z.nullish(z.number()),
+      taxi_slots: z.nullish(z.number()),
+      taxi_years: z.nullish(z.number()),
+      taxi_allow_vets: z.nullish(z.number()),
+      reserve_slots: z.nullish(z.number()),
+      reserve_allow_out: z.nullish(z.number()),
+      reserve_allow_doubtful: z.nullish(z.number()),
+      reserve_allow_na: z.nullish(z.number()),
+      reserve_allow_sus: z.nullish(z.number()),
+      reserve_allow_dnr: z.nullish(z.number()),
+      reserve_allow_cov: z.nullish(z.number()),
+      draft_rounds: z.nullish(z.number()),
       /** First playoff week — the regular season is everything before it. */
-      playoff_week_start: z.number().nullish(),
-      playoff_teams: z.number().nullish(),
-      playoff_type: z.number().nullish(),
-      playoff_round_type: z.number().nullish(),
-      playoff_seed_type: z.number().nullish(),
+      playoff_week_start: z.nullish(z.number()),
+      playoff_teams: z.nullish(z.number()),
+      playoff_type: z.nullish(z.number()),
+      playoff_round_type: z.nullish(z.number()),
+      playoff_seed_type: z.nullish(z.number()),
       /** 0 disables pick trading. Every pick-balanced offer is illegal then. */
-      pick_trading: z.number().nullish(),
-      disable_trades: z.number().nullish(),
+      pick_trading: z.nullish(z.number()),
+      disable_trades: z.nullish(z.number()),
       /** Week trades close. `99` is Sleeper's "no deadline". */
-      trade_deadline: z.number().nullish(),
-      best_ball: z.number().nullish(),
+      trade_deadline: z.nullish(z.number()),
+      best_ball: z.nullish(z.number()),
       /** Teams also play the league median each week. */
-      league_average_match: z.number().nullish(),
-      waiver_type: z.number().nullish(),
-      waiver_budget: z.number().nullish(),
-      waiver_bid_min: z.number().nullish(),
-    })
-    .nullish(),
-  scoring_settings: z.record(z.string(), z.number()).nullish(),
+      league_average_match: z.nullish(z.number()),
+      waiver_type: z.nullish(z.number()),
+      waiver_budget: z.nullish(z.number()),
+      waiver_bid_min: z.nullish(z.number()),
+    }),
+  ),
+  scoring_settings: z.nullish(z.record(z.string(), z.number())),
 });
 
 /**
@@ -92,8 +92,8 @@ export const sleeperLeagueSchema = z.object({
  */
 export const sleeperMatchupSchema = z.object({
   roster_id: z.number(),
-  matchup_id: z.number().nullish(),
-  points: z.number().nullish(),
+  matchup_id: z.nullish(z.number()),
+  points: z.nullish(z.number()),
   /**
    * What Sleeper actually paid each rostered player that week, under this
    * league's own rules.
@@ -103,7 +103,7 @@ export const sleeperMatchupSchema = z.object({
    * It rides along in a response the schedule already fetches, so reading it
    * costs nothing — see `loadSchedule`.
    */
-  players_points: z.record(z.string(), z.number()).nullish(),
+  players_points: z.nullish(z.record(z.string(), z.number())),
   /**
    * The lineup this manager actually set that week, in slot order.
    *
@@ -113,7 +113,7 @@ export const sleeperMatchupSchema = z.object({
    * and by January that is a week-17 lineup standing in front of seventeen
    * others nobody can see any more.
    */
-  starters: z.array(z.string()).nullish(),
+  starters: z.nullish(z.array(z.string())),
   /**
    * Everyone on the roster that week, IR and taxi included.
    *
@@ -121,7 +121,7 @@ export const sleeperMatchupSchema = z.object({
    * the roster endpoint: a man traded away in October is on this list in
    * September, where he belongs, and gone from the roster feed entirely.
    */
-  players: z.array(z.string()).nullish(),
+  players: z.nullish(z.array(z.string())),
 });
 
 export const sleeperMatchupsSchema = z.array(sleeperMatchupSchema);
@@ -138,35 +138,35 @@ export const sleeperMatchupsSchema = z.array(sleeperMatchupSchema);
 export const sleeperBracketMatchSchema = z.object({
   r: z.number(),
   m: z.number(),
-  t1: z.number().nullish(),
-  t2: z.number().nullish(),
-  w: z.number().nullish(),
-  l: z.number().nullish(),
-  p: z.number().nullish(),
+  t1: z.nullish(z.number()),
+  t2: z.nullish(z.number()),
+  w: z.nullish(z.number()),
+  l: z.nullish(z.number()),
+  p: z.nullish(z.number()),
 });
 
 export const sleeperBracketSchema = z.array(sleeperBracketMatchSchema);
 
 export const sleeperRosterSchema = z.object({
   roster_id: z.number(),
-  owner_id: z.string().nullish(),
+  owner_id: z.nullish(z.string()),
   /**
    * The team's other managers, by user id: null when it has none. A co-owner
    * has the league in his own league list and is in the league's users, so he
    * is as much the team's manager as `owner_id` is (#161, checked 2026-11-16).
    */
-  co_owners: z.array(z.string()).nullish(),
-  players: z.array(z.string()).nullish(),
-  starters: z.array(z.string()).nullish(),
-  taxi: z.array(z.string()).nullish(),
-  reserve: z.array(z.string()).nullish(),
-  settings: z
-    .object({
-      wins: z.number().nullish(),
-      losses: z.number().nullish(),
-      ties: z.number().nullish(),
-      fpts: z.number().nullish(),
-      fpts_decimal: z.number().nullish(),
+  co_owners: z.nullish(z.array(z.string())),
+  players: z.nullish(z.array(z.string())),
+  starters: z.nullish(z.array(z.string())),
+  taxi: z.nullish(z.array(z.string())),
+  reserve: z.nullish(z.array(z.string())),
+  settings: z.nullish(
+    z.object({
+      wins: z.nullish(z.number()),
+      losses: z.nullish(z.number()),
+      ties: z.nullish(z.number()),
+      fpts: z.nullish(z.number()),
+      fpts_decimal: z.nullish(z.number()),
       /**
        * Sleeper's own season total for the best lineup this roster could have
        * fielded — its "potential points".
@@ -179,8 +179,8 @@ export const sleeperRosterSchema = z.object({
        * Split across two keys with the decimals as an integer, the same way
        * `fpts` is — `ppts: 2385, ppts_decimal: 22` is 2385.22.
        */
-      ppts: z.number().nullish(),
-      ppts_decimal: z.number().nullish(),
+      ppts: z.nullish(z.number()),
+      ppts_decimal: z.nullish(z.number()),
       /**
        * FAAB this roster has spent, which is not the same as FAAB it has lost.
        *
@@ -190,15 +190,15 @@ export const sleeperRosterSchema = z.object({
        * and nothing may clamp `used` at zero or assume the remainder fits
        * inside the league's own budget — see `engine/bids`.
        */
-      waiver_budget_used: z.number().nullish(),
+      waiver_budget_used: z.nullish(z.number()),
       /**
        * Rolling-waiver order, published by both test leagues even though both
        * run FAAB. It is what a non-FAAB league has instead of a bid, and #47
        * shows it there rather than inventing a price.
        */
-      waiver_position: z.number().nullish(),
-    })
-    .nullish(),
+      waiver_position: z.nullish(z.number()),
+    }),
+  ),
 });
 
 /**
@@ -219,19 +219,19 @@ export const sleeperTransactionSchema = z.object({
   /** `complete` or `failed`. Only waivers ever fail — 461 of them. */
   status: z.string(),
   /** The week, and it always matches the week asked for. Checked on all 3,264. */
-  leg: z.number().nullish(),
+  leg: z.nullish(z.number()),
   /** Milliseconds. The only reliable ordering across a season. */
-  created: z.number().nullish(),
+  created: z.nullish(z.number()),
   /** Rosters involved. Two for a trade — except the one three-way seen live. */
-  roster_ids: z.array(z.number()).nullish(),
+  roster_ids: z.nullish(z.array(z.number())),
   /** Player id to the roster that received him. Null on a drop-only move. */
-  adds: z.record(z.string(), z.number()).nullish(),
+  adds: z.nullish(z.record(z.string(), z.number())),
   /** Player id to the roster that gave him up. Null 1,273 times of 3,264. */
-  drops: z.record(z.string(), z.number()).nullish(),
+  drops: z.nullish(z.record(z.string(), z.number())),
   /** The user who initiated it, for a trade's proposing side. */
-  creator: z.string().nullish(),
+  creator: z.nullish(z.string()),
   /** Rosters that agreed. Null on every commissioner move. */
-  consenter_ids: z.array(z.number()).nullish(),
+  consenter_ids: z.nullish(z.array(z.number())),
   /**
    * Picks changing hands in a trade — 135 of the 163 trades carry one.
    *
@@ -239,29 +239,29 @@ export const sleeperTransactionSchema = z.object({
    * roster taking it and `previous_owner_id` the one giving it up. The same
    * convention as `traded_picks`, which the app already reads.
    */
-  draft_picks: z
-    .array(
+  draft_picks: z.nullish(
+    z.array(
       z.object({
         season: z.string(),
         round: z.number(),
-        roster_id: z.number().nullish(),
-        owner_id: z.number().nullish(),
-        previous_owner_id: z.number().nullish(),
+        roster_id: z.nullish(z.number()),
+        owner_id: z.nullish(z.number()),
+        previous_owner_id: z.nullish(z.number()),
       }),
-    )
-    .nullish(),
+    ),
+  ),
   /** FAAB moved as part of a trade. Seen on 17 of them. */
-  waiver_budget: z
-    .array(
+  waiver_budget: z.nullish(
+    z.array(
       z.object({
         amount: z.number(),
         sender: z.number(),
         receiver: z.number(),
       }),
-    )
-    .nullish(),
-  settings: z
-    .object({
+    ),
+  ),
+  settings: z.nullish(
+    z.object({
       /**
        * What was bid on a waiver claim, winning or losing.
        *
@@ -274,39 +274,39 @@ export const sleeperTransactionSchema = z.object({
        * FAAB both have to survive this schema distinguishably, which is why
        * this is nullish rather than defaulted.
        */
-      waiver_bid: z.number().nullish(),
+      waiver_bid: z.nullish(z.number()),
       /** Priority within one waiver run. */
-      seq: z.number().nullish(),
+      seq: z.nullish(z.number()),
       /** 1 when the trade was a counter-offer. Seen 14 times. */
-      is_counter: z.number().nullish(),
-    })
-    .nullish(),
+      is_counter: z.nullish(z.number()),
+    }),
+  ),
 });
 
 export const sleeperTransactionsSchema = z.array(sleeperTransactionSchema);
 
 export const sleeperUserSchema = z.object({
   user_id: z.string(),
-  display_name: z.string().nullish(),
-  avatar: z.string().nullish(),
-  metadata: z
-    .object({
-      team_name: z.string().nullish(),
-    })
-    .nullish(),
+  display_name: z.nullish(z.string()),
+  avatar: z.nullish(z.string()),
+  metadata: z.nullish(
+    z.object({
+      team_name: z.nullish(z.string()),
+    }),
+  ),
 });
 
 export const sleeperPlayerSchema = z.object({
-  player_id: z.string().nullish(),
-  first_name: z.string().nullish(),
-  last_name: z.string().nullish(),
-  full_name: z.string().nullish(),
-  position: z.string().nullish(),
-  team: z.string().nullish(),
-  age: z.number().nullish(),
-  years_exp: z.number().nullish(),
-  injury_status: z.string().nullish(),
-  search_rank: z.number().nullish(),
+  player_id: z.nullish(z.string()),
+  first_name: z.nullish(z.string()),
+  last_name: z.nullish(z.string()),
+  full_name: z.nullish(z.string()),
+  position: z.nullish(z.string()),
+  team: z.nullish(z.string()),
+  age: z.nullish(z.number()),
+  years_exp: z.nullish(z.number()),
+  injury_status: z.nullish(z.string()),
+  search_rank: z.nullish(z.number()),
 });
 
 /**
@@ -319,7 +319,7 @@ export const sleeperTradedPickSchema = z.object({
   round: z.number(),
   roster_id: z.number(),
   owner_id: z.number(),
-  previous_owner_id: z.number().nullish(),
+  previous_owner_id: z.nullish(z.number()),
 });
 
 /**
@@ -336,13 +336,13 @@ export const sleeperDraftSchema = z.object({
   status: z.string(),
   /** "linear" or "snake" — snake reverses even rounds. */
   type: z.string(),
-  slot_to_roster_id: z.record(z.string(), z.number().nullish()).nullish(),
-  settings: z
-    .object({
-      rounds: z.number().nullish(),
-      teams: z.number().nullish(),
-    })
-    .nullish(),
+  slot_to_roster_id: z.nullish(z.record(z.string(), z.nullish(z.number()))),
+  settings: z.nullish(
+    z.object({
+      rounds: z.nullish(z.number()),
+      teams: z.nullish(z.number()),
+    }),
+  ),
 });
 
 export const sleeperDraftsSchema = z.array(sleeperDraftSchema);
@@ -369,10 +369,10 @@ export const sleeperDraftsSchema = z.array(sleeperDraftSchema);
  */
 export const sleeperProjectionSchema = z.object({
   player_id: z.string(),
-  team: z.string().nullish(),
-  opponent: z.string().nullish(),
-  stats: z.record(z.string(), z.number().nullish()),
-  player: z.object({ injury_status: z.string().nullish() }).nullish(),
+  team: z.nullish(z.string()),
+  opponent: z.nullish(z.string()),
+  stats: z.record(z.string(), z.nullish(z.number())),
+  player: z.nullish(z.object({ injury_status: z.nullish(z.string()) })),
 });
 export const sleeperProjectionsSchema = z.array(sleeperProjectionSchema);
 
@@ -396,14 +396,14 @@ export const sleeperScheduleSchema = z.array(sleeperGameSchema);
 export const sleeperStateSchema = z.object({
   season: z.string(),
   season_type: z.string(),
-  week: z.number().nullish(),
+  week: z.nullish(z.number()),
   /**
    * The season leagues are filed under, and the one before it (#160). Checked
    * live 2026-10-19: `"2026"` and `"2025"`. Can run ahead of `season` in the
    * offseason, when leagues renew before the NFL year turns over.
    */
-  league_season: z.string().nullish(),
-  previous_season: z.string().nullish(),
+  league_season: z.nullish(z.string()),
+  previous_season: z.nullish(z.string()),
 });
 
 /**
@@ -411,14 +411,14 @@ export const sleeperStateSchema = z.object({
  * name rather than 404, so the schema has to accept null and the caller has to
  * translate it into a real "not found".
  */
-export const sleeperAccountSchema = z
-  .object({
+export const sleeperAccountSchema = z.nullable(
+  z.object({
     user_id: z.string(),
-    username: z.string().nullish(),
-    display_name: z.string().nullish(),
-    avatar: z.string().nullish(),
-  })
-  .nullable();
+    username: z.nullish(z.string()),
+    display_name: z.nullish(z.string()),
+    avatar: z.nullish(z.string()),
+  }),
+);
 
 /**
  * One entry of `/user/<user_id>/leagues/nfl/<season>` (#160): one season of
@@ -429,11 +429,11 @@ export const sleeperUserLeagueSchema = z.object({
   league_id: z.string(),
   name: z.string(),
   season: z.string(),
-  total_rosters: z.number().nullish(),
-  status: z.string().nullish(),
-  avatar: z.string().nullish(),
+  total_rosters: z.nullish(z.number()),
+  status: z.nullish(z.string()),
+  avatar: z.nullish(z.string()),
   /** `type`: 0 redraft, 1 keeper, 2 dynasty. */
-  settings: z.object({ type: z.number().nullish() }).nullish(),
+  settings: z.nullish(z.object({ type: z.nullish(z.number()) })),
 });
 export const sleeperUserLeaguesSchema = z.array(sleeperUserLeagueSchema);
 
