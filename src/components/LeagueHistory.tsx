@@ -1,14 +1,14 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import {
   leagueHistoryStats,
+  recordFigure,
   type ManagerKey,
   type SeasonStanding,
   type StandingsMode,
   type TableRow,
-  type WeekRecord,
 } from '../engine/leagueHistory';
 import { recapSeason } from '../engine/seasonRecap';
-import { weeklyPost, type WeeklyPostInput } from '../engine/weeklyPost';
+import { weeklyPost, type RecordKey, type WeeklyPostInput } from '../engine/weeklyPost';
 import type { LeagueHistory as History, TransactionHistory } from '../platforms/types';
 import { EmptyState } from './EmptyState';
 import { SeasonRecapCard } from './SeasonRecapCard';
@@ -146,18 +146,23 @@ export function LeagueHistory({
   const seasonCount = stats.seasons.length;
   const focus = rival ?? myKey ?? stats.table[0]?.key ?? null;
 
-  const who = (standing: SeasonStanding | undefined) =>
-    standing ? (
+  const creditOf = (season: string, rosterId: number) =>
+    stats.credits.find((c) => c.season === season && c.rosterId === rosterId);
+  const who = (season: string, standing: SeasonStanding | undefined) => {
+    if (!standing) return '—';
+    const beside = creditOf(season, standing.rosterId)
+      ? 'Sleeper lists no owner'
+      : owned(standing.key)
+        ? name(standing.key)
+        : 'no manager';
+    return (
       <>
         <span className="font-semibold text-ink">{standing.teamName}</span>
-        <span className="text-subtle">
-          {' '}
-          · {owned(standing.key) ? name(standing.key) : 'no manager'}
-        </span>
+        {/* A manager who never named the team has their own name for one already. */}
+        {beside !== standing.teamName && <span className="text-subtle"> · {beside}</span>}
       </>
-    ) : (
-      '—'
     );
+  };
 
   return (
     <div className="space-y-6">
@@ -261,11 +266,12 @@ export function LeagueHistory({
                       </p>
                       <p className="text-sm">
                         <span className="text-subtle">Champion </span>
-                        {who(standings[0])}
+                        {who(season.season, standings[0])}
                       </p>
                     </div>
                     <p className="mt-1 text-sm text-muted">
-                      Runner-up {who(standings[1])} · last {who(standings.at(-1))}
+                      Runner-up {who(season.season, standings[1])} · last{' '}
+                      {who(season.season, standings.at(-1))}
                     </p>
                     <details className="group mt-2">
                       <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm font-medium text-accent fine:min-h-8 [&::-webkit-details-marker]:hidden">
@@ -277,7 +283,7 @@ export function LeagueHistory({
                             <span className="w-6 shrink-0 text-right font-semibold tabular text-subtle">
                               {standing.finish}
                             </span>
-                            <span className="min-w-0 flex-1">{who(standing)}</span>
+                            <span className="min-w-0 flex-1">{who(season.season, standing)}</span>
                             <span className="shrink-0 tabular text-subtle">
                               {standing.wins}–{standing.losses}
                               {standing.ties > 0 ? `–${standing.ties}` : ''}
@@ -298,29 +304,34 @@ export function LeagueHistory({
         <dl className="grid gap-3 sm:grid-cols-2">
           {(
             [
-              ['Highest week', stats.records.highestWeek],
-              ['Lowest week', stats.records.lowestWeek],
-              ['Biggest blowout', stats.records.biggestBlowout],
-              ['Narrowest win', stats.records.narrowestWin],
-              ['Highest-scoring loss', stats.records.highestScoringLoss],
-              ['Lowest-scoring win', stats.records.lowestScoringWin],
-            ] as [string, WeekRecord | null][]
-          ).map(([label, entry]) =>
-            entry ? (
+              ['Highest week', 'highestWeek'],
+              ['Lowest week', 'lowestWeek'],
+              ['Biggest blowout', 'biggestBlowout'],
+              ['Narrowest win', 'narrowestWin'],
+              ['Highest-scoring loss', 'highestScoringLoss'],
+              ['Lowest-scoring win', 'lowestScoringWin'],
+            ] as [string, RecordKey][]
+          ).map(([label, key]) => {
+            const entry = stats.records[key];
+            if (!entry) return null;
+            const figure = recordFigure(key, entry.points, entry.opponent?.points);
+            return (
               <div key={label} className="rounded-xl border border-line bg-raised p-4">
                 <dt className="text-xs font-semibold uppercase tracking-wide text-subtle">{label}</dt>
                 <dd className="mt-1 font-display text-3xl font-bold tracking-tight tabular">
-                  {points(entry.points)}
+                  {points(figure)}
                 </dd>
                 <dd className="mt-1 text-sm text-muted">
                   {name(entry.key)}
+                  {/* Headlined by the margin, so the winner's own score goes here. */}
+                  {figure !== entry.points && ` (${points(entry.points)})`}
                   {entry.opponent &&
                     ` vs ${name(entry.opponent.key)} (${points(entry.opponent.points)})`}{' '}
                   · {entry.season} week {entry.week}
                 </dd>
               </div>
-            ) : null,
-          )}
+            );
+          })}
           {stats.records.bestSeason && (
             <div className="rounded-xl border border-line bg-raised p-4">
               <dt className="text-xs font-semibold uppercase tracking-wide text-subtle">Best season</dt>
@@ -409,6 +420,14 @@ export function LeagueHistory({
             </tbody>
           </table>
         </div>
+        {stats.credits.map((c) => (
+          <p key={`${c.season}-${c.rosterId}`} className="mt-3 text-xs text-subtle">
+            {name(c.key)}&apos;s {c.season} season is counted here although Sleeper lists no owner for
+            that team. {name(c.key)} made{' '}
+            {c.moves === c.of ? `all ${c.of}` : `${c.moves} of the ${c.of}`} of its pickups and
+            waiver claims that year.
+          </p>
+        ))}
       </Section>
 
       {focus && (

@@ -88,6 +88,42 @@ describe('LeagueHistory', () => {
     expect(within(highest).getByText('150.00')).toBeInTheDocument();
   });
 
+  it('headlines a blowout by its margin, with both scores underneath (#211)', () => {
+    show();
+    const blowout = screen.getByText('Biggest blowout').parentElement!;
+    expect(within(blowout).getByText('60.00')).toBeInTheDocument();
+    expect(blowout).toHaveTextContent('Ann (150.00) vs Bo (90.00) · 2024 week 1');
+    expect(screen.getByText('Highest week').parentElement).toHaveTextContent('Ann vs Bo (90.00)');
+  });
+
+  it('gives a title to whoever ran an ownerless team, and says why (#211)', () => {
+    const managers = new Map(season.managers).set(4, {
+      userId: 'u9',
+      name: 'Di',
+      teamName: 'Di',
+      ranBy: { userId: 'u9', moves: 121, of: 121 },
+    });
+    render(
+      <LeagueHistory
+        history={{ ...history, seasons: [{ ...season, managers }] }}
+        loading={false}
+        failed={false}
+        truncated={false}
+        mode="points"
+        onModeChange={() => {}}
+        myKey="u1"
+        leagueName="The League"
+        leagueId="L2024"
+      />,
+    );
+    expect(screen.getByText('Champion').parentElement).toHaveTextContent('Champion Di · Sleeper lists no owner');
+    expect(screen.getByText(/2024 season is counted here/)).toHaveTextContent(
+      'Di made all 121 of its pickups and waiver claims that year.',
+    );
+    const row = screen.getByRole('rowheader', { name: 'Di' }).closest('tr')!;
+    expect(within(row).getAllByRole('cell')[2]).toHaveTextContent('1');
+  });
+
   it('opens the rivalries on the claimed manager', () => {
     show();
     expect(screen.getByLabelText('Manager')).toHaveValue('u1');

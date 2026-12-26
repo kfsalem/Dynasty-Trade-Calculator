@@ -154,6 +154,15 @@ describe('leagueHistoryStats', () => {
     expect(stats.managers.get('u1')?.name).toBe('New');
   });
 
+  it('joins a credited season to its manager, and lists it as credited (#211)', () => {
+    const owned = season('2025', [[1, 'u1', 'Ann'], [2, 'u2', 'B']], [[1, [[1, 1, 90], [2, 1, 100]]]]);
+    const credited = season('2024', [[1, 'u1', 'Ann'], [2, 'u2', 'B']], [[1, [[1, 1, 100], [2, 1, 90]]]]);
+    credited.managers.get(1)!.ranBy = { userId: 'u1', moves: 121, of: 124 };
+    const stats = leagueHistoryStats(history([owned, credited]));
+    expect(stats.credits).toEqual([{ season: '2024', rosterId: 1, key: 'u1', moves: 121, of: 124 }]);
+    expect(stats.table.find((r) => r.key === 'u1')).toMatchObject({ seasons: 2, wins: 1, losses: 1 });
+  });
+
   it('shows an orphan team as a team with no manager, never as a guessed name', () => {
     const orphaned = season('2024', [[1, null, 'Nine'], [2, 'u2', 'B']], [[1, [[1, 1, 100], [2, 1, 90]]]]);
     const stats = leagueHistoryStats(history([orphaned]));

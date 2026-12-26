@@ -101,7 +101,9 @@ export function SeasonRecapCard({ history, season, mode, hindsight, leagueName, 
       >
         {recaps.map((r) => (
           <option key={r.rosterId} value={r.rosterId}>
-            {r.managerName ? `${r.teamName} · ${r.managerName}` : r.teamName}
+            {r.managerName && r.managerName !== r.teamName
+              ? `${r.teamName} · ${r.managerName}`
+              : r.teamName}
           </option>
         ))}
       </select>

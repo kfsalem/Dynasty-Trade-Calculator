@@ -18,7 +18,9 @@ import { roundWeeks } from './playoffRounds';
  * 1. **A manager is a user, not a roster.** Roster ids shuffle between seasons
  *    and user ids do not, so everything is keyed on `userId`. An orphan team —
  *    a roster with no owner — is keyed per season and roster, and is shown as a
- *    team with no manager rather than given a name.
+ *    team with no manager rather than given a name. The exception is a team one
+ *    person demonstrably ran (#211): the walk credits it to them, and
+ *    `credits` lists every season where it did, so the page can say so.
  * 2. **Only games people were trying to win.** Records, the all-time table,
  *    streaks, all-play and head-to-head read the regular season. Placement
  *    games and the consolation bracket are played by teams already out of
@@ -128,8 +130,20 @@ export interface HeadToHead {
   pointsAgainst: number;
 }
 
+/** A season counted as a manager's although the platform lists no owner for the team. */
+export interface CreditedSeason {
+  season: string;
+  rosterId: number;
+  key: ManagerKey;
+  /** How many of the team's pickups and claims were theirs. */
+  moves: number;
+  of: number;
+}
+
 export interface LeagueHistoryStats {
   managers: Map<ManagerKey, ManagerIdentity>;
+  /** Oldest first. Empty for almost every league. */
+  credits: CreditedSeason[];
   seasons: SeasonSummary[];
   table: TableRow[];
   records: Records;
@@ -138,6 +152,14 @@ export interface LeagueHistoryStats {
   /** Regular-season games read, across every season. */
   games: number;
 }
+
+/**
+ * The figure a record is about: the winning margin for the two that are about
+ * one, and the score for the rest. Shared with the weekly post, so the tab and
+ * the post never quote different numbers for one record.
+ */
+export const recordFigure = (key: keyof Records, points: number, opponentPoints = 0): number =>
+  key === 'biggestBlowout' || key === 'narrowestWin' ? points - opponentPoints : points;
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -346,9 +368,14 @@ export function leagueHistoryStats(
 
   // Identity: the most recent name each manager played under.
   const managers = new Map<ManagerKey, ManagerIdentity>();
+  const credits: CreditedSeason[] = [];
   for (const season of seasons) {
     for (const [rosterId, manager] of season.managers) {
       const key = keyOf(season, rosterId);
+      if (manager.userId && manager.ranBy) {
+        const { moves, of } = manager.ranBy;
+        credits.push({ season: season.season, rosterId, key, moves, of });
+      }
       managers.set(key, {
         key,
         name: manager.userId ? manager.name : manager.teamName,
@@ -513,5 +540,5 @@ export function leagueHistoryStats(
     }
   }
 
-  return { managers, seasons: summaries, table, records, headToHead, games: games.length };
+  return { managers, credits, seasons: summaries, table, records, headToHead, games: games.length };
 }

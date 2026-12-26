@@ -207,6 +207,13 @@ export interface SeasonManager {
   /** Display name, or a stand-in when the team had no owner. */
   name: string;
   teamName: string;
+  /**
+   * Set only where the platform lists no owner and one person made nearly all
+   * of the team's moves (#211): who, and how many of how many. `userId` is
+   * theirs too once the season has been credited to them, so a manager with
+   * both is one whose name came from the moves and not from the platform.
+   */
+  ranBy?: { userId: string; moves: number; of: number };
 }
 
 /** As much of a player as reading the past requires. */

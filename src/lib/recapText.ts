@@ -143,7 +143,10 @@ export function recapLines(
 
   return {
     title: r.teamName,
-    subtitle: [r.managerName, leagueName, r.season].filter(Boolean).join(' · '),
+    // A manager who never named the team has their own name as the title already.
+    subtitle: [r.managerName === r.teamName ? null : r.managerName, leagueName, r.season]
+      .filter(Boolean)
+      .join(' · '),
     headline: headline(r),
     items,
   };

@@ -1,3 +1,4 @@
+import { recordFigure } from '../engine/leagueHistory';
 import type { BrokenRecord, PostMove, WeeklyPost } from '../engine/weeklyPost';
 
 /**
@@ -35,16 +36,8 @@ export const points = (n: number) =>
 export const recordOf = (line: { wins: number; losses: number; ties: number }) =>
   `${line.wins}–${line.losses}${line.ties > 0 ? `–${line.ties}` : ''}`;
 
-/** What a record is measured in: the winning margin for the two that are about one. */
-function recordValue(record: Pick<BrokenRecord, 'key' | 'points'> & { opponentPoints?: number }) {
-  if (record.key === 'biggestBlowout' || record.key === 'narrowestWin') {
-    return record.points - (record.opponentPoints ?? 0);
-  }
-  return record.points;
-}
-
 export function recordText(record: BrokenRecord): string {
-  const value = points(recordValue({ ...record, opponentPoints: record.opponent?.points }));
+  const value = points(recordFigure(record.key, record.points, record.opponent?.points));
   const opponent = record.opponent?.name ?? 'their opponent';
   const what = {
     highestWeek: `Highest score ever: ${record.name}, ${value}`,
@@ -55,7 +48,7 @@ export function recordText(record: BrokenRecord): string {
     lowestScoringWin: `Lowest score in a win: ${record.name}, ${value}, against ${opponent}`,
   }[record.key];
   const was = record.previous;
-  const old = points(recordValue({ key: record.key, points: was.points, opponentPoints: was.opponentPoints }));
+  const old = points(recordFigure(record.key, was.points, was.opponentPoints));
   return `${what}. The old record was ${old}, ${was.name} in ${was.season} week ${was.week}.`;
 }
 
