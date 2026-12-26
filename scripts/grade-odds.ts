@@ -1,7 +1,8 @@
 /**
  * Grade the playoff odds against finished seasons, and print the record (#164).
  *
- *     npm run grade:odds
+ *     npm run grade:odds              the replay of finished seasons
+ *     npm run grade:odds -- saved     the odds the app really stated (see below)
  *
  * Replays every regular-season week of every finished season of the two test
  * leagues: the standings as they stood before the week, the fixtures left, a
@@ -29,8 +30,16 @@
  *
  * It also sweeps the drift, to show the measured value is not a lucky pick.
  *
+ * **`saved` grades the real thing.** The weekly refresh keeps the odds the app
+ * stated, with the inputs behind them, in `odds-record.json`
+ * (`ingest/oddsRecord`). Strength there is the app's own, so nothing is stood
+ * in for. It grades every kept season whose bracket is set, and prints how far
+ * strength predicted the points still to come, against what the model assumed.
+ *
  * Not in CI, for the reason `check:slots` is not: it needs live endpoints.
  */
+
+import { readFile } from 'node:fs/promises';
 
 import {
   getBracket,
@@ -45,9 +54,16 @@ import { mapMatchups, mapPlayer, mapSettings } from '../src/platforms/sleeper/ma
 import { scoreProjection } from '../src/engine/projections';
 import { startSit } from '../src/engine/startSit';
 import { canStart } from '../src/engine/availability';
-import { calibrate, playedFixtures, simulate, type TeamState } from '../src/engine/playoffOdds';
+import {
+  calibrate,
+  playedFixtures,
+  remainingFixtures,
+  simulate,
+  type TeamState,
+} from '../src/engine/playoffOdds';
 import type { ValuedPlayer } from '../src/engine/rosterValue';
 import type { LeagueSettings, Matchup } from '../src/types';
+import { ODDS_RECORD_FILE, type OddsPoint, type OddsRecordFile } from './ingest/oddsRecord';
 import { TRACK_RECORD_LEAGUES } from './ingest/trackRecord';
 
 const POSITIONS = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'] as const;
@@ -137,6 +153,14 @@ function strengths(
   return out;
 }
 
+/** The rosters that reached the winners bracket. A bracket not yet drawn is an empty set. */
+async function bracketTeams(leagueId: string): Promise<Set<number>> {
+  const bracket = await getBracket(leagueId, 'winners');
+  return new Set(
+    bracket.flatMap((game) => [game.t1, game.t2]).filter((t): t is number => typeof t === 'number'),
+  );
+}
+
 const projectionCache = new Map<string, Promise<SleeperProjection[]>>();
 const projectionsFor = (season: string, week: number) => {
   const key = `${season}:${week}`;
@@ -154,10 +178,7 @@ async function replaySeason(leagueIndex: number, leagueId: string, players: Play
     Array.from({ length: lastRegular }, (_, i) => getMatchups(leagueId, i + 1)),
   );
   const fixtures = weeks.flatMap((rows, i) => mapMatchups(i + 1, rows));
-  const bracket = await getBracket(leagueId, 'winners');
-  const made = new Set(
-    bracket.flatMap((game) => [game.t1, game.t2]).filter((t): t is number => typeof t === 'number'),
-  );
+  const made = await bracketTeams(leagueId);
   const rosterIds = [...new Set(weeks[0].map((row) => row.roster_id))].sort((a, b) => a - b);
   const base = settings.playoffTeams / rosterIds.length;
 
@@ -292,36 +313,151 @@ function calibration(title: string, rows: Graded[], model: Model) {
 }
 
 // ---------------------------------------------------------------------------
+// The odds the app stated
+// ---------------------------------------------------------------------------
 
-const players = await getPlayers();
-const rows: Graded[] = [];
-for (const [index, id] of TRACK_RECORD_LEAGUES.entries()) {
-  let next: string | null | undefined = id;
-  while (next && next !== '0') {
-    const league = await getLeague(next);
-    if (league.status === 'complete') rows.push(...(await replaySeason(index, next, players)));
-    next = league.previous_league_id;
+const mean = (xs: number[]) => xs.reduce((sum, x) => sum + x, 0) / xs.length;
+
+/** Points per SD of strength: the question `pointsPerSD` answers, asked of any points. */
+function slopeOnStrength(teams: readonly TeamState[], pointsOf: (rosterId: number) => number) {
+  const average = mean(teams.map((t) => t.strength));
+  const sd = Math.sqrt(mean(teams.map((t) => (t.strength - average) ** 2)));
+  return mean(teams.map((t) => ((t.strength - average) / sd) * pointsOf(t.rosterId)));
+}
+
+const teamsOf = (point: OddsPoint): TeamState[] =>
+  point.teams.map(([rosterId, wins, losses, ties, pointsFor, strength]) => ({
+    rosterId,
+    wins,
+    losses,
+    ties,
+    pointsFor,
+    strength,
+  }));
+
+/** Every kept point whose season has a bracket, graded against it. */
+async function gradeSaved() {
+  const path = new URL(`../public/data/${ODDS_RECORD_FILE}`, import.meta.url);
+  const { points } = JSON.parse(await readFile(path, 'utf8')) as OddsRecordFile;
+  const graded: Graded[] = [];
+  let widest = 0;
+
+  console.log('  week  results  stated: * made the playoffs');
+  const slopes: string[] = [];
+  for (const [index, leagueId] of [...new Set(points.map((p) => p.league))].entries()) {
+    const kept = points.filter((p) => p.league === leagueId);
+    const { status } = await getLeague(leagueId);
+    if (status !== 'post_season' && status !== 'complete') {
+      console.log(`  league ${index}: its regular season is not over (${status}), so not graded`);
+      continue;
+    }
+    const made = await bracketTeams(leagueId);
+    const lastRegular = kept[0].playoffWeekStart - 1;
+    const weeks = await Promise.all(
+      Array.from({ length: lastRegular }, (_, i) => getMatchups(leagueId, i + 1)),
+    );
+    const fixtures = weeks.flatMap((rows, i) => mapMatchups(i + 1, rows));
+
+    for (const point of kept) {
+      const teams = teamsOf(point);
+      const input = {
+        teams,
+        remaining: remainingFixtures(fixtures, point.week, point.playoffWeekStart),
+        playoffTeams: point.playoffTeams,
+        model: point.model,
+        drift: point.drift,
+      };
+      const byRoster = (odds: ReturnType<typeof simulate>) =>
+        new Map(odds.map((r) => [r.rosterId, r.odds]));
+      const again = byRoster(simulate(input));
+      const still = byRoster(simulate({ ...input, drift: 0 }));
+      const records = byRoster(simulate({ ...input, model: { ...point.model, pointsPerSD: 0 } }));
+
+      const cells: string[] = [];
+      for (const row of point.teams) {
+        const [rosterId] = row;
+        const stated = row[6];
+        widest = Math.max(widest, Math.abs(stated - again.get(rosterId)!));
+        cells.push(`${Math.round(stated * 100)}${made.has(rosterId) ? '*' : ' '}`.padStart(5));
+        graded.push({
+          league: index,
+          season: point.season,
+          week: point.week,
+          rosterId,
+          odds: stated,
+          still: still.get(rosterId)!,
+          records: records.get(rosterId)!,
+          base: point.playoffTeams / point.teams.length,
+          made: made.has(rosterId) ? 1 : 0,
+          sweep: [],
+        });
+      }
+      console.log(
+        `  ${String(point.week).padStart(4)}  to ${String(point.resultsThrough).padStart(4)}  ${cells.join('')}`,
+      );
+
+      const averageOver = (from: number, to: number) => (rosterId: number) =>
+        mean(
+          weeks
+            .slice(from - 1, to)
+            .map((rows) => rows.find((row) => row.roster_id === rosterId)?.points ?? 0),
+        );
+      const before = slopeOnStrength(teams, averageOver(1, point.week - 1));
+      const after = slopeOnStrength(teams, averageOver(point.week, lastRegular));
+      slopes.push(
+        `  ${String(point.week).padStart(4)}   ${before.toFixed(1).padStart(12)}   ` +
+          `${point.model.pointsPerSD.toFixed(1).padStart(7)}   ${after.toFixed(1).padStart(14)}`,
+      );
+    }
   }
+
+  if (graded.length === 0) return;
+  console.log(
+    `\nRerunning the simulation on the kept inputs moves no stated chance by more than ${pct(widest).trim()}.`,
+  );
+  brierTable('Stated odds', graded);
+  calibration('Calibration, as stated', graded, 'odds');
+  calibration('Calibration, records only', graded, 'records');
+  console.log('\nPoints per SD of strength, by the week the odds were stated');
+  console.log('  week   weeks played   assumed   weeks to come');
+  for (const line of slopes) console.log(line);
 }
 
-brierTable('All weeks', rows);
-console.log('\nBrier by drift (points a week), all weeks / weeks 1–7 / weeks 8–14');
-for (const [i, drift] of SWEEP.entries()) {
-  const at = (subset: Graded[]) => brierOf(subset, (row) => row.sweep[i]).toFixed(4);
-  console.log(
-    `  ${String(drift).padStart(4)}  ${at(rows)}  ${at(rows.filter((r) => r.week <= 7))}  ` +
-      `${at(rows.filter((r) => r.week >= 8))}`,
-  );
+// ---------------------------------------------------------------------------
+
+async function gradeReplay() {
+  const players = await getPlayers();
+  const rows: Graded[] = [];
+  for (const [index, id] of TRACK_RECORD_LEAGUES.entries()) {
+    let next: string | null | undefined = id;
+    while (next && next !== '0') {
+      const league = await getLeague(next);
+      if (league.status === 'complete') rows.push(...(await replaySeason(index, next, players)));
+      next = league.previous_league_id;
+    }
+  }
+
+  brierTable('All weeks', rows);
+  console.log('\nBrier by drift (points a week), all weeks / weeks 1–7 / weeks 8–14');
+  for (const [i, drift] of SWEEP.entries()) {
+    const at = (subset: Graded[]) => brierOf(subset, (row) => row.sweep[i]).toFixed(4);
+    console.log(
+      `  ${String(drift).padStart(4)}  ${at(rows)}  ${at(rows.filter((r) => r.week <= 7))}  ` +
+        `${at(rows.filter((r) => r.week >= 8))}`,
+    );
+  }
+  brierTable('Weeks 1–4', rows.filter((r) => r.week <= 4));
+  brierTable('Weeks 5–9', rows.filter((r) => r.week >= 5 && r.week <= 9));
+  brierTable('Weeks 10–14', rows.filter((r) => r.week >= 10));
+  for (const season of [...new Set(rows.map((r) => r.season))].sort()) {
+    brierTable(`Season ${season}`, rows.filter((r) => r.season === season));
+  }
+  calibration('Calibration, simulation, all weeks', rows, 'odds');
+  calibration('Calibration, without drift, all weeks', rows, 'still');
+  calibration('Calibration, records only, all weeks', rows, 'records');
+  calibration('Calibration, simulation, weeks 1–7', rows.filter((r) => r.week <= 7), 'odds');
+  calibration('Calibration, without drift, weeks 1–7', rows.filter((r) => r.week <= 7), 'still');
+  calibration('Calibration, simulation, weeks 8–14', rows.filter((r) => r.week >= 8), 'odds');
 }
-brierTable('Weeks 1–4', rows.filter((r) => r.week <= 4));
-brierTable('Weeks 5–9', rows.filter((r) => r.week >= 5 && r.week <= 9));
-brierTable('Weeks 10–14', rows.filter((r) => r.week >= 10));
-for (const season of [...new Set(rows.map((r) => r.season))].sort()) {
-  brierTable(`Season ${season}`, rows.filter((r) => r.season === season));
-}
-calibration('Calibration, simulation, all weeks', rows, 'odds');
-calibration('Calibration, without drift, all weeks', rows, 'still');
-calibration('Calibration, records only, all weeks', rows, 'records');
-calibration('Calibration, simulation, weeks 1–7', rows.filter((r) => r.week <= 7), 'odds');
-calibration('Calibration, without drift, weeks 1–7', rows.filter((r) => r.week <= 7), 'still');
-calibration('Calibration, simulation, weeks 8–14', rows.filter((r) => r.week >= 8), 'odds');
+
+await (process.argv.includes('saved') ? gradeSaved() : gradeReplay());

@@ -39,10 +39,10 @@ import type { LeagueSettings, Matchup, SeasonPhase } from '../../src/types';
  * the one kept, because it is the earliest: a second run that week, such as one
  * dispatched by hand after Thursday's game, adds nothing.
  *
- * **Which week Sleeper says it is on a Tuesday is not yet verified.** The app
- * takes the week from `/state/nfl`. If Sleeper has not moved on when the
- * refresh runs, the app is simulating a week already played. Each point keeps
- * `resultsThrough` beside `week` so that shows, and the run's log says so.
+ * **Sleeper has moved on by Tuesday.** The app takes the week from
+ * `/state/nfl`, and all six 2026 points were taken with results through the week
+ * before. If it ever lagged, the app would be simulating a week already played,
+ * so each point keeps `resultsThrough` beside `week`, and the run's log says so.
  *
  * Strength is priced on the value snapshot this same run wrote, the market the
  * app reads that day. If FantasyCalc did not answer, the snapshot is an old
