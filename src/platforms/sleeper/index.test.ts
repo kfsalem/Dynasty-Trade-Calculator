@@ -118,6 +118,33 @@ beforeEach(() => {
 });
 
 describe('loadHistory', () => {
+  it('credits an ownerless season to whoever made its moves, by the name another season has', async () => {
+    client.getRosters.mockImplementation((id: string) =>
+      Promise.resolve([
+        {
+          roster_id: 1,
+          owner_id: id === 'L2025' ? null : 'u1',
+          players: ['a'],
+          starters: ['a'],
+          settings: { ppts: 30 },
+        },
+      ]),
+    );
+    // As Sleeper does: a manager gone from the season is gone from its user list.
+    client.getUsers.mockImplementation((id: string) =>
+      Promise.resolve(id === 'L2025' ? [] : [{ user_id: 'u1', display_name: 'Ann', avatar: null }]),
+    );
+    const history = await sleeperProvider.loadHistory!('L2026');
+    expect(history.seasons[1].managers.get(1)).toEqual({
+      userId: 'u1',
+      name: 'Ann',
+      teamName: 'Ann',
+      ranBy: { userId: 'u1', moves: 17, of: 17 },
+    });
+    // The season with an owner never asks for its moves.
+    expect(client.getTransactions.mock.calls.every(([id]) => id === 'L2025')).toBe(true);
+  });
+
   it('walks the chain back to the season that has no earlier one', async () => {
     const history = await sleeperProvider.loadHistory!('L2026');
 

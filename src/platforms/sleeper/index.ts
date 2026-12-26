@@ -51,6 +51,7 @@ import {
   mapTeamResults,
   mapBracket,
 } from './mapper';
+import { creditOwnerless, whoRan } from './ownerless';
 import { cached } from '../../lib/cache';
 import { lastPlayoffWeek } from '../../engine/playoffRounds';
 
@@ -290,7 +291,8 @@ export const sleeperProvider: LeagueProvider = {
   },
 
   async loadHistory(leagueId: string): Promise<LeagueHistory> {
-    const { seasons, truncated } = await walkSeasons(leagueId, loadSeason);
+    const { seasons: walked, truncated } = await walkSeasons(leagueId, loadSeason);
+    const seasons = creditOwnerless(walked);
     return { seasons, players: await historyPlayers(seasons), truncated };
   },
 
@@ -496,11 +498,25 @@ async function loadSeason(
       ),
     );
 
+    // Who ran a team with no owner (#211). The moves are only read for a season
+    // that has one, which is rare, and a week that fails costs its moves only.
+    const managers = mapSeasonManagers(rosters, users);
+    if ([...managers.values()].some((m) => m.userId === null)) {
+      const moves = await Promise.all(
+        Array.from({ length: LAST_TRANSACTION_WEEK }, (_, i) =>
+          getTransactions(leagueId, i + 1).catch(() => []),
+        ),
+      );
+      for (const [rosterId, manager] of managers) {
+        if (manager.userId === null) manager.ranBy = whoRan(rosterId, moves.flat());
+      }
+    }
+
     return {
       leagueId,
       season: league.season,
       startingSlots: settings.startingSlots,
-      managers: mapSeasonManagers(rosters, users),
+      managers,
       weeks: perWeek.flatMap((week) => week.lineups),
       claimed: mapClaimedTotals(rosters),
       results: perWeek.flatMap((week) => week.results),
@@ -515,9 +531,9 @@ async function loadSeason(
     };
   };
 
-  // v2: the cached shape gained `results` and `playoffs` (#52), which a v1
-  // entry cannot supply.
-  return current ? read() : cached(`sleeper:history:${leagueId}:v2`, SEASON_TTL, read);
+  // v3: managers gained `ranBy` (#211); v2 gained `results` and `playoffs`
+  // (#52). An older entry can supply neither.
+  return current ? read() : cached(`sleeper:history:${leagueId}:v3`, SEASON_TTL, read);
 }
 
 /**
