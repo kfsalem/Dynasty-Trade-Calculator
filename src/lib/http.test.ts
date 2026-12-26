@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { z } from 'zod';
+import * as z from 'zod/mini';
 import { ApiError, fetchJson } from './http';
 
 /**
@@ -96,7 +96,7 @@ describe('fetchJson', () => {
     );
 
     const err = await failure();
-    expect(err.message).toContain('id');
+    expect(err.message).toContain('id — expected number');
     expect(err.message).toContain(URL);
   });
 });

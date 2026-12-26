@@ -19,6 +19,12 @@ import { VitePWA } from 'vite-plugin-pwa'
  * out of the hooks and into those tabs' own chunks. The pattern holds for the
  * next one: a hook in the first load fetches, and the tab that reads the
  * answer computes it.
+ *
+ * 499.0 kB again on 2026-12-25, and down to 441.9 by importing `zod/mini`
+ * instead of `zod`: the same parser, without the chained methods and the JSON
+ * Schema converter the app never used. ESLint refuses the full one in `src`.
+ * Next in line if this fills up are parts of My team below the lineup, and the
+ * player panel, though each of those then arrives after the page does.
  */
 const FIRST_LOAD_BUDGET_KB = 500
 

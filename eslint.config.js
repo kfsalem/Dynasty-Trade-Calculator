@@ -19,6 +19,13 @@ export default tseslint.config([
       ecmaVersion: 2020,
       globals: globals.browser,
     },
+    rules: {
+      // The full build adds 57 kB to the first load for the same parser.
+      'no-restricted-imports': [
+        'error',
+        { paths: [{ name: 'zod', message: "Import from 'zod/mini' (see vite.config.ts)." }] },
+      ],
+    },
   },
   {
     // The build-time ingest runs in Node and has no React in it.

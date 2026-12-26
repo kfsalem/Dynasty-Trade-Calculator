@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import type { ZodType } from 'zod';
+import type { ZodMiniType } from 'zod/mini';
 
 import { sleeperProvider } from '../../src/platforms/sleeper';
 import {
@@ -73,7 +73,7 @@ export const SAMPLE_TEAM_NAMES = [
   'Briar Patch',
 ] as const;
 
-const SCHEMAS: [RegExp, ZodType<unknown>][] = [
+const SCHEMAS: [RegExp, ZodMiniType<unknown>][] = [
   [/^\/league\/[^/]+$/, sleeperLeagueSchema],
   [/^\/league\/[^/]+\/rosters$/, sleeperRostersSchema],
   [/^\/league\/[^/]+\/users$/, sleeperUsersSchema],
@@ -85,7 +85,7 @@ const SCHEMAS: [RegExp, ZodType<unknown>][] = [
   [/^\/draft\/[^/]+$/, sleeperDraftSchema],
 ];
 
-function schemaFor(path: string): ZodType<unknown> | null {
+function schemaFor(path: string): ZodMiniType<unknown> | null {
   return SCHEMAS.find(([pattern]) => pattern.test(path))?.[1] ?? null;
 }
 

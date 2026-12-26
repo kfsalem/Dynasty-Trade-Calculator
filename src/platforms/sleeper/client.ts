@@ -2,7 +2,7 @@ import { isPosition } from '../../types';
 import { fetchJson, ApiError } from '../../lib/http';
 import { cached, TTL } from '../../lib/cache';
 import { isSampleId, sampleResponse } from './sample';
-import type { ZodType } from 'zod';
+import type { ZodMiniType } from 'zod/mini';
 import {
   sleeperLeagueSchema,
   sleeperRostersSchema,
@@ -43,7 +43,7 @@ const BASE = 'https://api.sleeper.app/v1';
  * recorded response and validates it with the schema a live one would meet,
  * so a stale recording fails the same way a changed API would.
  */
-async function leagueScoped<T>(id: string, path: string, schema: ZodType<T>): Promise<T> {
+async function leagueScoped<T>(id: string, path: string, schema: ZodMiniType<T>): Promise<T> {
   if (!isSampleId(id)) return fetchJson(`${BASE}${path}`, schema);
   const parsed = schema.safeParse(await sampleResponse(path));
   if (!parsed.success) {
