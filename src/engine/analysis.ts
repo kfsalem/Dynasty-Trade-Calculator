@@ -799,7 +799,8 @@ export function analyzeTeam(
     .sort((a, b) => a.z - b.z);
   const depth = fragility(summary, settings.startingSlots);
 
-  const focus: string[] = [contention.advice];
+  // Not `contention.advice`: the verdict above the list already says it (#212).
+  const focus: string[] = [];
 
   if (slotWeaknesses.length > 0) {
     const worst = slotWeaknesses[0];

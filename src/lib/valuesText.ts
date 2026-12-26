@@ -62,7 +62,8 @@ export function valuesBadge(
       : `the prices this browser last fetched, on ${longDate(origin.asOf)}`;
 
   return {
-    label: `Values from ${shortDate(origin.asOf)}`,
+    // Says why it is here: a bare date did not say the values were old (#213).
+    label: `Player values from ${shortDate(origin.asOf)}, not live`,
     detail:
       `${origin.label} could not be reached, so player values are ${copy} (${age(origin.asOf, now)}). ` +
       `Every grade, verdict and suggestion here is priced as of that date. ` +

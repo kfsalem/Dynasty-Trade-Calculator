@@ -6,6 +6,7 @@ import type { PlayerRole } from '../engine/role';
 import type { ActivityAdjustment } from '../engine/activityFactor';
 import { TeamCard } from './TeamCard';
 import { formatValue } from '../lib/format';
+import { joinWords } from '../lib/scoringText';
 import { useState } from 'react';
 
 interface Props {
@@ -41,6 +42,11 @@ export function RosterList({
   */
   const [showUsage, setShowUsage] = useState(false);
   const topStarterValue = summaries[0]?.starterValue ?? 0;
+  const { startingSlots } = league.settings;
+  const marketless = [
+    startingSlots.includes('K') && 'kickers',
+    startingSlots.includes('DEF') && 'defences',
+  ].filter((name): name is string => Boolean(name));
 
   // Kickers and defenses have no dynasty market, so their absence is expected.
   // Only skill positions are worth reporting as unpriced.
@@ -67,12 +73,13 @@ export function RosterList({
           <h2 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
             Power rankings
           </h2>
-          <p className="mt-1 text-sm text-muted">
-            Every roster ranked by the best lineup it can field this season.{' '}
-            <span className="tabular">
-              {formatValue(summaries.reduce((sum, s) => sum + s.totalValue, 0))}
-            </span>{' '}
-            in value across {summaries.length} rosters.
+          {/* Said once here rather than as a caption on every row (#212). */}
+          <p className="mt-1 max-w-2xl text-sm text-muted">
+            Every roster ranked by the best lineup it can field this season. The number is what
+            that lineup is worth right now
+            {marketless.length > 0 &&
+              `, with ${joinWords(marketless)} left out because they have no trade market`}
+            .
           </p>
         </div>
         {snapsMeta && (
@@ -118,7 +125,12 @@ export function RosterList({
         Ranked by the best lineup each roster can field — computed from the league's{' '}
         {league.settings.startingSlots.length} starting slots, not from whatever lineup was
         last set. Values come from FantasyCalc, matched to this league's format, then
-        measured against what it costs to replace each position <em>in this league</em>.
+        measured against what it costs to replace each position <em>in this league</em>. All{' '}
+        {summaries.length} rosters together hold{' '}
+        <span className="tabular">
+          {formatValue(summaries.reduce((sum, s) => sum + s.totalValue, 0))}
+        </span>{' '}
+        in dynasty value.
       </p>
       <p className="mt-2 text-sm text-subtle">
         Two questions, two numbers. <strong>Win-now</strong> ranks the rosters and fills

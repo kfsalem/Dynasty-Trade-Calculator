@@ -454,7 +454,12 @@ export function TeamAnalysis({
         <div className="min-w-0 space-y-6">
           <section className="card">
             <h3 className="font-display text-xl font-bold tracking-tight">What to focus on</h3>
-            <ul className="mt-4 space-y-3">
+            {focus.length === 0 && (
+              <p className="mt-4 text-sm text-subtle">
+                Nothing stands out: no weak starting slot, and cover behind every one.
+              </p>
+            )}
+            <ul className="mt-4 space-y-3 empty:hidden">
               {focus.map((item) => (
                 <li
                   key={item}

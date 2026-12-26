@@ -24,8 +24,12 @@ describe('ScoringBadge', () => {
   it('names the verdict and opens onto the full note', async () => {
     render(<ScoringBadge fidelity={fidelity()} />);
 
-    const pill = screen.getByLabelText(/Scoring checked · 342 of 356 weeks exact/);
+    const pill = screen.getByLabelText(/Scoring closely matches Sleeper/);
+    // The counts are evidence, and stay behind the badge (#213).
+    expect(pill).not.toHaveTextContent(/\d/);
     await userEvent.click(pill);
+
+    expect(screen.getByText(/342 of 356 player-weeks/)).toBeVisible();
 
     expect(screen.getByText(/50\+ yard receiving touchdowns/)).toBeVisible();
   });
@@ -33,7 +37,7 @@ describe('ScoringBadge', () => {
   it('marks a check that failed as a warning', () => {
     render(<ScoringBadge fidelity={fidelity({ verdict: 'unreliable', exact: 12 })} />);
 
-    const pill = screen.getByLabelText(/Scoring can't be reproduced/);
+    const pill = screen.getByLabelText(/Scoring doesn't match Sleeper/);
     expect(pill.className).toMatch(/text-caution/);
   });
 

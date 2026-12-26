@@ -20,7 +20,7 @@ export function ValuesBadge({ origin }: Props) {
 
   return (
     // Never the pill that gives way: its label is a date, and a header that
-    // clips it to "Values from Oc…" has hidden the one fact it carries.
+    // clips it to "Player values from Oc…" has hidden the one fact it carries.
     <div className="shrink-0">
       <HeaderPopover
         label={`${badge.label}. Player value details`}
