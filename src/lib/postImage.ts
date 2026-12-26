@@ -1,7 +1,8 @@
-import type { PostLines } from './postText';
+import type { ChatLines } from './postText';
 
 /**
- * The weekly post (#169) as a PNG, drawn on a canvas in the browser.
+ * A post for the league chat (#169, #227) as a PNG, drawn on a canvas in the
+ * browser.
  *
  * #169 asked first whether this could be done at acceptable quality without
  * a new dependency, and it can. `scripts/og.ts` rasterises by hand because it
@@ -92,7 +93,7 @@ function bar(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: 
 }
 
 /** Lays the post out from the top; draws only when `draw` is set. Returns the height. */
-function layout(ctx: CanvasRenderingContext2D, lines: PostLines, url: string, p: Palette, draw: boolean) {
+function layout(ctx: CanvasRenderingContext2D, lines: ChatLines, url: string, p: Palette, draw: boolean) {
   const text = (s: string, x: number, y: number, font: string, colour: string, align: CanvasTextAlign = 'left') => {
     ctx.font = font;
     if (!draw) return;
@@ -110,32 +111,43 @@ function layout(ctx: CanvasRenderingContext2D, lines: PostLines, url: string, p:
   y += 44;
   text(lines.subtitle, PAD, y, `600 28px ${p.sans}`, p.muted);
 
-  y += 64;
-  ctx.font = `600 22px ${p.sans}`;
-  for (const l of wrap(ctx, lines.rankingsNote, right - PAD)) {
-    text(l, PAD, y, ctx.font, p.subtle);
-    y += 32;
-  }
-  y += 8;
-
-  const rankX = PAD + 36;
-  const nameX = PAD + 60;
-  const recordX = PAD + 520;
-  const barX = PAD + 640;
-  const barW = right - 84 - barX;
-  for (const row of lines.rankings) {
-    y += 52;
-    text(String(row.rank), rankX, y, `700 26px ${p.sans}`, p.subtle, 'right');
-    ctx.font = `600 30px ${p.sans}`;
-    text(fit(ctx, row.name, recordX - nameX - 24), nameX, y, ctx.font, p.ink);
-    text(row.record, recordX, y, `500 26px ${p.sans}`, p.muted);
-    if (draw) {
-      ctx.fillStyle = p.line;
-      bar(ctx, barX, y - 16, barW, 12);
-      ctx.fillStyle = p.muted;
-      bar(ctx, barX, y - 16, Math.max(12, (barW * Math.max(0, Math.min(100, row.index))) / 100), 12);
+  if (lines.headline) {
+    y += 24;
+    ctx.font = `700 40px ${p.display}`;
+    for (const l of wrap(ctx, lines.headline, right - PAD)) {
+      y += 52;
+      text(l, PAD, y, ctx.font, p.ink);
     }
-    text(String(row.index), right, y, `700 28px ${p.display}`, p.ink, 'right');
+  }
+
+  if (lines.rankings) {
+    y += 64;
+    ctx.font = `600 22px ${p.sans}`;
+    for (const l of wrap(ctx, lines.rankings.note, right - PAD)) {
+      text(l, PAD, y, ctx.font, p.subtle);
+      y += 32;
+    }
+    y += 8;
+
+    const rankX = PAD + 36;
+    const nameX = PAD + 60;
+    const recordX = PAD + 520;
+    const barX = PAD + 640;
+    const barW = right - 84 - barX;
+    for (const row of lines.rankings.rows) {
+      y += 52;
+      text(String(row.rank), rankX, y, `700 26px ${p.sans}`, p.subtle, 'right');
+      ctx.font = `600 30px ${p.sans}`;
+      text(fit(ctx, row.name, recordX - nameX - 24), nameX, y, ctx.font, p.ink);
+      text(row.record, recordX, y, `500 26px ${p.sans}`, p.muted);
+      if (draw) {
+        ctx.fillStyle = p.line;
+        bar(ctx, barX, y - 16, barW, 12);
+        ctx.fillStyle = p.muted;
+        bar(ctx, barX, y - 16, Math.max(12, (barW * Math.max(0, Math.min(100, row.index))) / 100), 12);
+      }
+      text(String(row.index), right, y, `700 28px ${p.display}`, p.ink, 'right');
+    }
   }
 
   y += 48;
@@ -169,7 +181,7 @@ function layout(ctx: CanvasRenderingContext2D, lines: PostLines, url: string, p:
   return y + PAD;
 }
 
-export async function postImage(lines: PostLines, url: string): Promise<Blob> {
+export async function postImage(lines: ChatLines, url: string): Promise<Blob> {
   const p = palette();
   await loadFonts(p);
   const canvas = document.createElement('canvas');

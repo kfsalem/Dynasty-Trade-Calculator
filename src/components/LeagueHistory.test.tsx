@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { LeagueHistory } from './LeagueHistory';
 import type { LeagueHistory as History, SeasonHistory } from '../platforms/types';
 import type { Roster } from '../types';
+import { renderWithClient as render } from '../test/harness';
 
 /*
   Four teams, one regular-season week, a four-team bracket. Roster 4 is an
@@ -58,6 +59,8 @@ function show(onModeChange = vi.fn()) {
       mode="points"
       onModeChange={onModeChange}
       myKey="u1"
+      leagueName="The League"
+      leagueId="L2024"
     />,
   );
   return onModeChange;
@@ -100,6 +103,8 @@ describe('LeagueHistory', () => {
         mode="points"
         onModeChange={() => {}}
         myKey={null}
+        leagueName="The League"
+        leagueId="L2024"
       />,
     );
     expect(screen.getByText(/history didn't load/)).toBeInTheDocument();
@@ -122,23 +127,53 @@ describe('LeagueHistory', () => {
         onModeChange={vi.fn()}
         myKey="u1"
         weekly={{
-          input: {
-            history,
-            season: '2024',
-            week: 1,
-            rosters,
-            summaries: rosters.map((r) => ({ rosterId: r.rosterId, starterValue: 1000 * r.rosterId })),
-            moves: null,
-            playerName: () => null,
-          },
-          leagueName: 'The League',
-          leagueId: 'L2024',
+          history,
+          season: '2024',
+          week: 1,
+          rosters,
+          summaries: rosters.map((r) => ({ rosterId: r.rosterId, starterValue: 1000 * r.rosterId })),
+          moves: null,
+          playerName: () => null,
         }}
+        leagueName="The League"
+        leagueId="L2024"
       />,
     );
     expect(screen.getByRole('heading', { name: 'Week 1, for the league chat' })).toBeInTheDocument();
     expect(screen.getByText('Ann, 150.00.')).toBeInTheDocument();
     const rows = within(screen.getByRole('list', { name: 'Power rankings' })).getAllByRole('listitem');
     expect(rows[0].textContent).toBe('1Nine1–0100');
+  });
+
+  it("recaps the finished season for the claimed team, and for any other on request (#227)", async () => {
+    show();
+    const recap = screen.getByRole('region', { name: 'The 2024 season, team by team' });
+    expect(recap).toHaveTextContent('Finished 3rd of 4, at 1–0.');
+    await userEvent.selectOptions(within(recap).getByRole('combobox', { name: 'Team' }), 'Nine');
+    expect(recap).toHaveTextContent('2024 champion, at 1–0.');
+  });
+
+  it('has no recap once the next season has played a game', () => {
+    const next: SeasonHistory = {
+      ...season,
+      season: '2025',
+      results: season.results.filter((r) => r.week === 1),
+      playoffs: { ...season.playoffs, winners: [] },
+    };
+    render(
+      <LeagueHistory
+        history={{ ...history, seasons: [next, season] }}
+        current={{ season: '2025', lastCompleteWeek: 1 }}
+        loading={false}
+        failed={false}
+        truncated={false}
+        mode="points"
+        onModeChange={() => {}}
+        myKey="u1"
+        leagueName="The League"
+        leagueId="L2025"
+      />,
+    );
+    expect(screen.queryByText(/season, team by team/)).not.toBeInTheDocument();
   });
 });

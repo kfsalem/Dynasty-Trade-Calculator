@@ -1016,7 +1016,9 @@ function App() {
                   mode={standingsMode}
                   onModeChange={setStandingsMode}
                   myKey={league.rosters.find((r) => r.rosterId === myRosterId)?.ownerId ?? null}
-                  weekly={weekly ? { input: weekly, leagueName: league.name, leagueId: league.id } : null}
+                  weekly={weekly}
+                  leagueName={league.name}
+                  leagueId={league.id}
                   hindsight={
                     league.settings.tradesDisabled
                       ? null
