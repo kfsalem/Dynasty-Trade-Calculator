@@ -122,21 +122,22 @@ function PlayerLine({
         </>
       )}
       {entry.valued ? (
-        /* Both scales, always, with the one this list totals in the darker
-           weight. Showing only the list's own scale meant the same player read
+        /* Both scales wherever they fit, with the one this list totals in the
+           darker weight. Showing only the list's own scale meant the same player read
            417 on the bench and 5 in the lineup two inches away, with nothing on
            the row to say those were different questions. The gap between them
            is the most interesting thing about a player, not a detail to hide
-           behind a hover. */
+           behind a hover. A phone has room for one beside the name, so it gets
+           the one the heading adds up; the player panel has both. */
         <span
           className="shrink-0 tabular-nums"
           title={`Dynasty ${formatValue(entry.value)} — what he is worth to hold. Win-now ${formatValue(entry.winNowValue)} — what he does for this lineup this season.`}
         >
-          <span className={scale === 'dynasty' ? 'text-muted' : 'text-subtle'}>
+          <span className={scale === 'dynasty' ? 'text-muted' : 'hidden text-subtle sm:inline'}>
             {formatValue(entry.value)}
           </span>
-          <span className="text-subtle"> · </span>
-          <span className={scale === 'winNow' ? 'text-muted' : 'text-subtle'}>
+          <span className="hidden text-subtle sm:inline"> · </span>
+          <span className={scale === 'winNow' ? 'text-muted' : 'hidden text-subtle sm:inline'}>
             {formatValue(entry.winNowValue)}
           </span>
         </span>
@@ -340,20 +341,21 @@ export function TeamCard({
         <div className="border-t border-line bg-page p-4 sm:p-5">
           {mix.length > 0 && <PositionMix mix={mix} />}
           <div className="grid gap-6 sm:grid-cols-2">
-            <div>
+            {/* `min-w-0`, or the rows push past the card and lose their values. */}
+            <div className="min-w-0">
               <h4
                 className="flex items-baseline justify-between gap-2 text-xs font-semibold uppercase tracking-wide text-subtle"
                 title="What this lineup does for you this season. Aging starters are worth more here than their dynasty price says; prospects are worth less."
               >
                 <span>Best lineup · win-now {formatValue(summary.starterValue)}</span>
-                <span className="shrink-0 font-normal normal-case tracking-normal text-subtle">
+                <span className="hidden shrink-0 font-normal normal-case tracking-normal text-subtle sm:inline">
                   dyn · <span className="text-muted">now</span>
                 </span>
               </h4>
               <ul className="mt-3 space-y-1.5 text-sm">
                 {summary.lineup.map((assignment, i) => (
                   <li key={`${assignment.slot}-${i}`} className="flex items-center gap-2">
-                    <span className="w-12 shrink-0 text-xs font-medium text-subtle">
+                    <span className="w-10 shrink-0 text-xs font-medium text-subtle sm:w-12">
                       {formatSlot(assignment.slot)}
                     </span>
                     {assignment.entry ? (
@@ -391,7 +393,7 @@ export function TeamCard({
               )}
             </div>
 
-            <div>
+            <div className="min-w-0">
               <h4
                 className="flex items-baseline justify-between gap-2 text-xs font-semibold uppercase tracking-wide text-subtle"
                 title="What the bench is worth as assets, on the dynasty scale — a prospect who cannot start yet is still something you can trade."
@@ -399,7 +401,7 @@ export function TeamCard({
                 <span>
                   Bench · dynasty {formatValue(summary.benchValue)} ({bench.length})
                 </span>
-                <span className="shrink-0 font-normal normal-case tracking-normal text-subtle">
+                <span className="hidden shrink-0 font-normal normal-case tracking-normal text-subtle sm:inline">
                   <span className="text-muted">dyn</span> · now
                 </span>
               </h4>
