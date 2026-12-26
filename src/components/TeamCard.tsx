@@ -151,6 +151,51 @@ function PlayerLine({
   );
 }
 
+/**
+ * How a roster's dynasty value splits across the positions.
+ *
+ * It was a 6px strip on every closed card, coloured by position and saying
+ * nothing else (#214). It cannot be labelled there: a 1% share is three pixels
+ * wide on a phone. So it is part of the opened card, with its letters.
+ *
+ * `gap-0.5` is load-bearing, not styling. On a dark surface WR's amber and RB's
+ * emerald sit at dE 7.9 under protanopia — inside the 6-8 band the palette
+ * validator permits *only* with secondary encoding. The 2px gap in the surface
+ * colour, and the letters below, are that encoding. See DESIGN-SYSTEM.md §4.3.
+ */
+function PositionMix({ mix }: { mix: { position: Position; share: number }[] }) {
+  return (
+    <div className="mb-6">
+      <h4 className="text-xs font-semibold uppercase tracking-wide text-subtle">
+        Dynasty value by position
+      </h4>
+      <div className="mt-3 flex h-3 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+        {mix.map(({ position, share }) => (
+          <div
+            key={position}
+            className={POSITION_STYLES[position].bar}
+            style={{ width: `${share}%` }}
+          />
+        ))}
+      </div>
+      <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm">
+        {mix.map(({ position, share }) => (
+          <li key={position} className="flex items-center gap-1.5">
+            <span
+              className={`h-2.5 w-2.5 shrink-0 rounded-sm ${POSITION_STYLES[position].bar}`}
+              aria-hidden="true"
+            />
+            <span className="font-semibold">{POSITION_STYLES[position].label}</span>
+            <span className="tabular text-muted">
+              {share < 1 ? 'under 1%' : `${Math.round(share)}%`}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function TeamCard({
   summary,
   league,
@@ -184,6 +229,14 @@ export function TeamCard({
     (sum, pos) => sum + (summary.byPosition[pos] ?? 0),
     0,
   );
+  const mix = POSITION_ORDER.map((position) => ({
+    position,
+    share: positionTotal > 0 ? ((summary.byPosition[position] ?? 0) / positionTotal) * 100 : 0,
+  })).filter(({ share }) => share > 0);
+  // Starting slots, kicker and defence aside, with nobody the market prices.
+  const gaps = summary.lineup.filter(
+    ({ slot, entry }) => slot !== 'K' && slot !== 'DEF' && !entry?.valued,
+  ).length;
   const barWidth = topStarterValue > 0 ? (summary.starterValue / topStarterValue) * 100 : 0;
 
   return (
@@ -250,23 +303,18 @@ export function TeamCard({
           <span className="block font-display text-xl font-bold tabular-nums">
             {formatValue(summary.starterValue)}
           </span>
-          {/* Say how much of the lineup the number covers whenever it is not all
-              of it. Kickers and defences have no dynasty market, so in a league
-              that starts them two of ten slots contribute exactly zero — and an
-              empty slot and a filled one are otherwise indistinguishable in the
-              one figure the rankings rank on. */}
-          <span
-            className="block text-xs text-subtle"
-            title={
-              summary.pricedSlots < summary.totalSlots
-                ? `Win-now strength of the best lineup this roster can field. ${summary.pricedSlots} of ${summary.totalSlots} starting slots hold a player the value source prices. Kickers, defences and deep-bench players have no market, so they count as zero here.`
-                : 'Win-now strength of the best lineup this roster can field.'
-            }
-          >
-            {summary.pricedSlots < summary.totalSlots
-              ? `${summary.pricedSlots} of ${summary.totalSlots} starters · win-now`
-              : 'starters · win-now'}
-          </span>
+          <span className="sr-only">win-now value of the best lineup</span>
+          {/*
+            Only the exception. What the figure is, and that kickers and
+            defences are not in it, is said once above the list (#212). A slot
+            this roster cannot fill with anyone the market prices is about this
+            roster alone, and it is why the figure is low.
+          */}
+          {gaps > 0 && (
+            <span className="block text-xs text-subtle">
+              {gaps} starting {gaps === 1 ? 'slot counts' : 'slots count'} as zero
+            </span>
+          )}
         </span>
 
         <svg
@@ -288,35 +336,9 @@ export function TeamCard({
         <div className="h-full bg-accent" style={{ width: `${barWidth}%` }} />
       </div>
 
-      {/*
-        Positional value mix.
-
-        `gap-0.5` is load-bearing, not styling. On a dark surface WR's amber and
-        RB's emerald sit at dE 7.9 under protanopia — inside the 6-8 band the
-        palette validator permits *only* with secondary encoding. A 2px gap in
-        the surface colour is that encoding: it gives every segment an edge, so
-        the boundary survives when the hues do not. Removing it reintroduces a
-        colourblindness failure. See docs/DESIGN-SYSTEM.md §4.3.
-      */}
-      {positionTotal > 0 && (
-        <div className="flex h-1.5 w-full gap-0.5 bg-surface">
-          {POSITION_ORDER.map((pos) => {
-            const share = ((summary.byPosition[pos] ?? 0) / positionTotal) * 100;
-            if (share <= 0) return null;
-            return (
-              <div
-                key={pos}
-                className={POSITION_STYLES[pos].bar}
-                style={{ width: `${share}%` }}
-                title={`${pos}: ${formatValue(summary.byPosition[pos] ?? 0)}`}
-              />
-            );
-          })}
-        </div>
-      )}
-
       {open && (
         <div className="border-t border-line bg-page p-4 sm:p-5">
+          {mix.length > 0 && <PositionMix mix={mix} />}
           <div className="grid gap-6 sm:grid-cols-2">
             <div>
               <h4

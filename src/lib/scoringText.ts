@@ -139,23 +139,21 @@ export function scoringBadge(
   premium?: ScoringPremium,
 ): { label: string; caution: boolean } | null {
   if (!fidelity) return null;
-  const { verdict, compared, exact, unreachable, unknown } = fidelity;
+  const { verdict, unreachable, unknown } = fidelity;
   const missing = describeRules([...unreachable, ...unknown]);
   const priced = premium?.measured ? premiumSentence(premium) : null;
   if (verdict === 'unchecked' && missing.length === 0 && !priced) return null;
 
-  const count = (n: number) => n.toLocaleString('en-US');
+  // What it means for the league, never the counts (#213): "2,055 of 2,155 weeks
+  // exact" left the reader to decide whether that was good. The note has them.
   switch (verdict) {
     case 'exact':
       return { label: 'Scoring matches Sleeper', caution: false };
     case 'unreliable':
-      return { label: "Scoring can't be reproduced", caution: true };
+      return { label: "Scoring doesn't match Sleeper", caution: true };
     case 'unchecked':
       return { label: 'Scoring not checked yet', caution: false };
     default:
-      return {
-        label: `Scoring checked · ${count(exact)} of ${count(compared)} weeks exact`,
-        caution: false,
-      };
+      return { label: 'Scoring closely matches Sleeper', caution: false };
   }
 }

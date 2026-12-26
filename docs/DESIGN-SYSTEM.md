@@ -213,9 +213,10 @@ optional:
    favour of colour alone.
 2. **Stacked segments are separated by a 2px surface gap.** In dark mode
    amber↔emerald is ΔE 7.9, inside the 6–8 band that is legal *only* with
-   secondary encoding. The roster team-strength bar currently butts its four
-   segments directly against each other; a 2px gap in the surface colour is what
-   makes that legal, and it looks better besides.
+   secondary encoding. A 2px gap in the surface colour is what makes that legal,
+   and it looks better besides. The roster position bar carries both this gap and
+   its letters; it sits in the opened card because a closed one has no room for
+   them (#214).
 
 ### 4.4 Charts
 

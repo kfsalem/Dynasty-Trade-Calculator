@@ -29,7 +29,7 @@ describe('valuesBadge', () => {
 
   it('dates a saved copy and says how old it is', () => {
     const badge = valuesBadge(origin(), NOW)!;
-    expect(badge.label).toBe('Values from Oct 6');
+    expect(badge.label).toBe('Player values from Oct 6, not live');
     expect(badge.detail).toMatch(/FantasyCalc could not be reached/);
     expect(badge.detail).toMatch(/this app last saved them, on October 6, 2026 \(3 days ago\)/);
   });
@@ -77,7 +77,7 @@ describe('ValuesBadge', () => {
   it('is a warning that opens onto the explanation', async () => {
     render(<ValuesBadge origin={origin()} />);
 
-    const pill = screen.getByLabelText(/Values from Oct 6/);
+    const pill = screen.getByLabelText(/Player values from Oct 6, not live/);
     expect(pill.className).toMatch(/text-caution/);
 
     await userEvent.click(pill);

@@ -3,11 +3,11 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RosterList } from './RosterList';
 import { summarizeRoster } from '../engine/rosterValue';
-import type { Player, PlayerValue } from '../types';
+import type { LineupSlot, Player, PlayerValue } from '../types';
 import { makeLeague, makePlayer, makeRoster, makeSettings, makeValue } from '../engine/testFixtures';
 
-function renderList() {
-  const settings = makeSettings(['WR']);
+function renderList(slots: LineupSlot[] = ['WR'], secondRoster = ['b']) {
+  const settings = makeSettings(slots);
   const players = new Map<string, Player>([
     ['a', makePlayer('a', 'WR')],
     ['b', makePlayer('b', 'WR')],
@@ -16,7 +16,7 @@ function renderList() {
     ['a', makeValue('a', 2000, 'WR')],
     ['b', makeValue('b', 1000, 'WR')],
   ]);
-  const rosters = [makeRoster(1, ['a']), makeRoster(2, ['b'])];
+  const rosters = [makeRoster(1, ['a']), makeRoster(2, secondRoster)];
   const league = makeLeague(rosters, settings);
   const summaries = rosters.map((r) => summarizeRoster(r, players, values, settings));
 
@@ -44,6 +44,32 @@ describe('RosterList', () => {
     const method = screen.getByText('How these rankings are built').closest('details');
     expect(method).not.toHaveAttribute('open');
     expect(method?.textContent).toMatch(/Two questions, two numbers/);
+  });
+
+  it('says what the number is once, not on every row (#212)', () => {
+    renderList(['WR', 'K', 'DEF']);
+    expect(
+      screen.getByText(/worth right now, with kickers and defences left out/),
+    ).toBeInTheDocument();
+    for (const row of screen.getAllByRole('button', { name: /Team \d/ })) {
+      expect(row).not.toHaveTextContent(/starters|as zero/);
+    }
+  });
+
+  it('speaks up on the one row with a slot nobody priced can fill', () => {
+    renderList(['WR', 'K'], []);
+    expect(screen.getByRole('button', { name: /Team 1/ })).not.toHaveTextContent('as zero');
+    expect(screen.getByRole('button', { name: /Team 2/ })).toHaveTextContent(
+      '1 starting slot counts as zero',
+    );
+  });
+
+  it('shows the position mix with its letters, and only once a card is open (#214)', async () => {
+    renderList();
+    expect(screen.queryByText('Dynasty value by position')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Team 1/ }));
+    const mix = screen.getByText('Dynasty value by position').parentElement!;
+    expect(mix).toHaveTextContent('WR100%');
   });
 
   it('leaves the snap and usage columns off until asked for', async () => {

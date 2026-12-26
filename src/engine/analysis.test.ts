@@ -603,11 +603,11 @@ describe('analyzeTeam', () => {
     expect(analyzeTeam(99, summaries, settings)).toBeNull();
   });
 
-  it('always produces at least the contention advice as focus', () => {
+  it('leaves the contention advice to the verdict, and never repeats it in focus (#212)', () => {
     const { summaries } = world();
     const analysis = analyzeTeam(1, summaries, settings);
-    expect(analysis?.focus.length).toBeGreaterThan(0);
-    expect(analysis?.focus[0]).toBe(analysis?.contention.advice);
+    expect(analysis?.contention.advice).toBeTruthy();
+    expect(analysis?.focus).not.toContain(analysis?.contention.advice);
   });
 });
 
