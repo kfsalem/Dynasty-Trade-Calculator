@@ -1757,6 +1757,41 @@ odds, with the strength and standings behind them, to
 league's weeks 9 to 14. The early weeks the question turns on will first be
 kept in 2027.
 
+**The odds the app stated in 2026, graded.** *(2026-12-25, #164)*
+
+`npm run grade:odds -- saved` grades that file against the real bracket: 60
+stated chances, six weeks of the test league's ten teams. Rerunning the
+simulation on the kept inputs gives back every one of them, so these are the
+app's own odds on its own strength, with nothing stood in for.
+
+| Stated | Chances | Made it | Stated on average |
+|---|---|---|---|
+| Under 5% | 9 | 0 | 0.4% |
+| 5–20% | 11 | 0 | 10% |
+| 20–40% | 3 | 0 | 32% |
+| 40–60% | 2 | 1 | 48% |
+| 60–80% | 4 | 4 | 71% |
+| 80–95% | 6 | 6 | 88% |
+| Over 95% | 25 | 25 | 99% |
+
+Every chance above 50% was for a team that got in, and every one below was for
+a team that missed. The Brier score is 0.021, against 0.240 for stating the
+base rate to everyone.
+
+**It was an easy season to call, so this confirms little beyond the late
+weeks.** The six teams in the playoff places before week 9 were the six that
+finished there. The same simulation on records alone, with strength switched
+off, scores 0.029, and that difference can't be told from nothing (95%
+interval −0.021 to +0.004, resampling teams). Sixty chances from ten teams are
+closer to ten pieces of evidence than to sixty.
+
+**Strength did carry forward here.** Over the weeks still to come, a team one SD
+stronger scored 11 to 17 points a week more, against the 8 to 9 the model
+assumed. That is one league, late, with each week's figure sharing most of its
+games with the next. It points the opposite way from the replay's week-1
+finding and doesn't settle it. The early-season question stays open until
+2027's first weeks are kept and graded, by the same command.
+
 **Role trends graded against the market, and the forecast withdrawn.** *(2026-12-13, #164)*
 
 The buy-low and sell-high lists rested on one claim: the market reprices a

@@ -248,10 +248,14 @@ one kept, so a run dispatched by hand after Thursday's game adds nothing. About
 renewed, so this season adds weeks 9 to 14: about 60 stated odds. The early
 weeks the open question is about come with 2027.
 
-Which week Sleeper's `/state/nfl` reports when the refresh runs on a Tuesday is
-not yet verified. If it still names the week just finished, the app simulates
-that week again. Each point keeps `resultsThrough`, the last week with every
-fixture scored, beside `week`, and the log says when the two collide.
+Sleeper's `/state/nfl` has moved on to the new week by the time the refresh runs
+on a Tuesday: all six 2026 points have results through the week before. If it
+ever still named the week just finished, the app would simulate that week again,
+so each point keeps `resultsThrough`, the last week with every fixture scored,
+beside `week`, and the log says when the two collide.
+
+`npm run grade:odds -- saved` grades the file against each season's bracket. The
+2026 result is in [`DESIGN.md`](DESIGN.md).
 
 ## The match gate
 
